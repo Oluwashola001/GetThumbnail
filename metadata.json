@@ -1,0 +1,5 @@
+{
+  "name": "GetThumbnail",
+  "description": "High-performance AI Image Generation tool for YouTube thumbnails using the Nano Banana engine.",
+  "requestFramePermissions": []
+}
