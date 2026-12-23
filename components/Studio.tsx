@@ -1,106 +1,90 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, ArrowLeft, Film, Loader2, Upload, UserRound, X, Zap } from 'lucide-react';
-import { extractVideoFrames, generateThumbnails, imageFileToBase64 } from '../services/thumbnailService';
-import { ThumbnailResult } from '../types';
+import React, { useEffect, useState } from 'react';
+import { AlertCircle, ArrowLeft, Film, Loader2, Upload, UserRound, Zap } from 'lucide-react';
+import {
+  extractVideoFrames,
+  generateThumbnails,
+  getYouTubeVideo,
+  imageFileToBase64,
+  loadImage,
+} from '../services/thumbnailService';
+import type { ThumbnailResult, Watermark } from '../types';
+import { FilePicker } from './FilePicker';
 import { ImageCard } from './ImageCard';
 import { Logo } from './Logo';
+import { WatermarkPanel } from './WatermarkPanel';
 
-interface FilePickerProps {
-  label: string;
-  hint: string;
-  accept: string;
-  kind: 'video' | 'image';
-  icon: React.ReactNode;
-  file: File | null;
-  disabled: boolean;
-  onPick: (file: File | null) => void;
-  onError: (message: string) => void;
+const WATERMARK_KEY = 'getthumbnail:watermark';
+const NO_WATERMARK: Watermark = { enabled: false, text: '', logo: null, corner: 'top-left', opacity: 80 };
+
+function readWatermark(): Watermark {
+  try {
+    return { ...NO_WATERMARK, ...JSON.parse(localStorage.getItem(WATERMARK_KEY) ?? '{}') };
+  } catch {
+    return NO_WATERMARK;
+  }
 }
 
-const FilePicker: React.FC<FilePickerProps> = ({ label, hint, accept, kind, icon, file, disabled, onPick, onError }) => {
-  const [dragging, setDragging] = useState(false);
-  const preview = useMemo(() => (file && kind === 'image' ? URL.createObjectURL(file) : null), [file, kind]);
-  useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview]);
-
-  const pick = (picked?: File) => {
-    if (!picked || disabled) return;
-    // Some systems report no type for valid files, so only reject a type that is clearly wrong.
-    if (picked.type && !picked.type.startsWith(`${kind}/`)) {
-      onError(`That file is not ${kind === 'video' ? 'a video' : 'an image'}.`);
-      return;
-    }
-    onPick(picked);
-  };
-
-  return (
-    <div className="relative">
-      <label
-        className={`drop flex items-center gap-4 rounded-2xl border-2 border-dashed p-5 pr-14 transition-colors ${
-          disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:border-white'
-        } ${dragging ? 'border-hook bg-neutral-900' : file ? 'border-solid border-neutral-600 bg-neutral-900' : 'border-neutral-700'}`}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragging(false);
-          pick(e.dataTransfer.files[0]);
-        }}
-      >
-        <input
-          type="file"
-          accept={accept}
-          disabled={disabled}
-          className="sr-only"
-          onChange={(e) => {
-            pick(e.target.files?.[0]);
-            e.target.value = ''; // Lets the same file be picked again after removing it.
-          }}
-        />
-        <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-neutral-800">
-          {preview ? <img src={preview} alt="" className="size-full object-cover" /> : icon}
-        </span>
-        <span className="min-w-0">
-          <span className="block font-semibold">{label}</span>
-          <span className="block truncate text-sm text-neutral-400">{file ? file.name : hint}</span>
-        </span>
-      </label>
-      {file && !disabled && (
-        <button
-          onClick={() => onPick(null)}
-          aria-label={`Remove ${file.name}`}
-          className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-2 text-neutral-400 hover:bg-neutral-800 hover:text-white"
-        >
-          <X className="size-5" />
-        </button>
-      )}
-    </div>
-  );
-};
-
 export const Studio: React.FC = () => {
+  const [source, setSource] = useState<'file' | 'link'>('file');
   const [video, setVideo] = useState<File | null>(null);
+  const [link, setLink] = useState('');
+  const [about, setAbout] = useState('');
   const [photo, setPhoto] = useState<File | null>(null);
+  const [watermark, setWatermark] = useState(readWatermark);
+  const [logo, setLogo] = useState<HTMLImageElement | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [results, setResults] = useState<ThumbnailResult[]>([]);
+  /** Which video the headlines below were made for, so "make three more" avoids repeats. */
+  const [history, setHistory] = useState<{ video: File | string | null; headlines: string[] }>({ video: null, headlines: [] });
   const [error, setError] = useState<string | null>(null);
   const busy = status !== null;
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(WATERMARK_KEY, JSON.stringify(watermark));
+    } catch {
+      // Storage is full or blocked; the watermark still works for this visit.
+    }
+  }, [watermark]);
+
+  useEffect(() => {
+    let current = true;
+    setLogo(null);
+    if (watermark.logo) {
+      loadImage(watermark.logo, 'Could not read that logo.').then(
+        (image) => current && setLogo(image),
+        () => undefined,
+      );
+    }
+    return () => {
+      current = false;
+    };
+  }, [watermark.logo]);
+
   const generate = async () => {
-    if (!video) {
-      setError('Add a video first.');
+    const currentVideo = source === 'file' ? video : link.trim();
+    if (!currentVideo) {
+      setError(source === 'file' ? 'Add a video first.' : 'Paste a YouTube link first.');
       return;
     }
     setError(null);
-    setResults([]);
     setStatus('Reading your video');
     try {
-      const videoFrames = await extractVideoFrames(video, 3);
-      const referenceImage = photo ? await imageFileToBase64(photo) : undefined;
-      const { thumbnails, warning } = await generateThumbnails({ videoFrames, referenceImage, onStatus: setStatus });
+      const { frames, title } =
+        typeof currentVideo === 'string'
+          ? await getYouTubeVideo(currentVideo)
+          : { frames: await extractVideoFrames(currentVideo), title: '' };
+      const context = [about.trim(), title && `Current YouTube title: ${title}`].filter(Boolean).join('. ');
+      const avoid = history.video === currentVideo ? history.headlines : [];
+      const { thumbnails, warning } = await generateThumbnails({
+        videoFrames: frames,
+        context,
+        avoid,
+        referenceImage: photo ? await imageFileToBase64(photo) : undefined,
+        onStatus: setStatus,
+      });
       setResults(thumbnails);
+      setHistory({ video: currentVideo, headlines: [...avoid, ...thumbnails.map((t) => t.headline)] });
       if (warning) setError(warning);
     } catch (err) {
       console.error(err);
@@ -121,25 +105,68 @@ export const Studio: React.FC = () => {
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-6xl items-start gap-10 px-5 py-10 md:px-8 lg:grid-cols-[22rem_1fr]">
-        <div className="lg:sticky lg:top-26">
+      <main className="mx-auto grid max-w-6xl items-start gap-10 px-5 py-10 md:px-8 lg:grid-cols-[22rem_minmax(0,1fr)]">
+        <div>
           <h1 className="display text-5xl">Drop it. Hook them.</h1>
           <p className="mt-4 text-neutral-400">Add your video and get three thumbnails with titles.</p>
+
           <div className="mt-8 space-y-3">
-            <FilePicker
-              label="Your video"
-              hint="Drop it here or browse"
-              accept="video/mp4,video/quicktime,video/webm"
-              kind="video"
-              icon={video ? <Film className="size-6 text-hook" /> : <Upload className="size-6" />}
-              file={video}
-              disabled={busy}
-              onPick={(file) => {
-                setVideo(file);
-                setError(null);
-              }}
-              onError={setError}
-            />
+            <div role="group" aria-label="Video source" className="grid grid-cols-2 rounded-xl border border-neutral-700 p-1">
+              <button aria-pressed={source === 'file'} disabled={busy} onClick={() => setSource('file')} className="segment">
+                Upload a file
+              </button>
+              <button aria-pressed={source === 'link'} disabled={busy} onClick={() => setSource('link')} className="segment">
+                YouTube link
+              </button>
+            </div>
+
+            {source === 'file' ? (
+              <FilePicker
+                label="Your video"
+                hint="Drop it here or browse"
+                accept="video/mp4,video/quicktime,video/webm"
+                kind="video"
+                icon={video ? <Film className="size-6 text-hook" /> : <Upload className="size-6" />}
+                file={video}
+                disabled={busy}
+                onPick={(file) => {
+                  setVideo(file);
+                  setError(null);
+                }}
+                onError={setError}
+              />
+            ) : (
+              <input
+                type="url"
+                inputMode="url"
+                value={link}
+                disabled={busy}
+                onChange={(e) => {
+                  setLink(e.target.value);
+                  setError(null);
+                }}
+                onKeyDown={(e) => e.key === 'Enter' && generate()}
+                aria-label="YouTube link"
+                placeholder="https://youtube.com/watch?v=…"
+                className="field py-4"
+              />
+            )}
+
+            <label className="block">
+              <span className="mb-2 mt-5 block text-sm font-semibold">
+                What’s it about? <span className="font-normal text-neutral-400">Optional, but gives much better hooks</span>
+              </span>
+              <textarea
+                value={about}
+                disabled={busy}
+                onChange={(e) => setAbout(e.target.value)}
+                maxLength={250}
+                rows={2}
+                placeholder="I lived on $5 a day in Lagos for a week"
+                className="field resize-none"
+              />
+            </label>
+
             <FilePicker
               label="Your face (optional)"
               hint="A clear, well-lit photo"
@@ -154,6 +181,7 @@ export const Studio: React.FC = () => {
               }}
               onError={setError}
             />
+            <WatermarkPanel value={watermark} onChange={setWatermark} onError={setError} />
           </div>
 
           {error && (
@@ -182,7 +210,7 @@ export const Studio: React.FC = () => {
           {results.length > 0 ? (
             <div className="space-y-5">
               {results.map((result, i) => (
-                <ImageCard key={result.id} result={result} index={i} />
+                <ImageCard key={result.id} result={result} index={i} watermark={watermark} logo={logo} />
               ))}
             </div>
           ) : (

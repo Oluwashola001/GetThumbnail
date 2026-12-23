@@ -51,6 +51,12 @@
   .btn-quiet {
     @apply border border-line text-white hover:border-white;
   }
+  .field {
+    @apply w-full rounded-xl border border-neutral-700 bg-black px-4 py-3 text-white placeholder:text-neutral-500 disabled:opacity-60;
+  }
+  .segment {
+    @apply rounded-lg px-3 py-2 text-sm font-semibold text-neutral-400 transition-colors hover:text-white aria-pressed:bg-white aria-pressed:text-black disabled:opacity-60;
+  }
   .card {
     @apply rounded-2xl border border-line bg-panel;
   }

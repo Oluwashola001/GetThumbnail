@@ -1,9 +1,39 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Download } from 'lucide-react';
-import { ThumbnailResult } from '../types';
+import { drawThumbnail, toJpeg } from '../services/compose';
+import type { TextStyle, ThumbnailResult, Watermark } from '../types';
 
-export const ImageCard: React.FC<{ result: ThumbnailResult; index: number }> = ({ result, index }) => {
+const STYLES: [TextStyle, string][] = [
+  ['bold', 'Bold'],
+  ['block', 'Block'],
+  ['clean', 'Clean'],
+];
+
+interface ImageCardProps {
+  result: ThumbnailResult;
+  index: number;
+  watermark: Watermark;
+  logo: HTMLImageElement | null;
+}
+
+export const ImageCard: React.FC<ImageCardProps> = ({ result, index, watermark, logo }) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [headline, setHeadline] = useState(result.headline);
+  const [style, setStyle] = useState(result.style);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    drawThumbnail(canvasRef.current!, { ...result, headline, style }, watermark, logo);
+  }, [result, headline, style, watermark, logo]);
+
+  const download = async () => {
+    const url = URL.createObjectURL(await toJpeg(canvasRef.current!));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `thumbnail-${index + 1}.jpg`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  };
 
   const copyTitle = async () => {
     try {
@@ -17,17 +47,34 @@ export const ImageCard: React.FC<{ result: ThumbnailResult; index: number }> = (
 
   return (
     <article className="card rise overflow-hidden" style={{ animationDelay: `${index * 0.08}s` }}>
-      <img src={result.imageUrl} alt={`Thumbnail for “${result.title}”`} width={1280} height={720} className="aspect-video w-full" />
-      <div className="flex flex-wrap items-center justify-between gap-4 p-5">
-        <h3 className="min-w-0 flex-1 basis-64 text-lg font-bold leading-snug">{result.title}</h3>
-        <div className="flex gap-2">
+      <canvas ref={canvasRef} role="img" aria-label={`Thumbnail: ${headline || result.title}`} className="block aspect-video w-full" />
+      <div className="space-y-4 p-5">
+        <h3 className="text-lg font-bold leading-snug">{result.title}</h3>
+        <div className="flex flex-wrap gap-3">
+          <input
+            value={headline}
+            onChange={(e) => setHeadline(e.target.value)}
+            maxLength={40}
+            aria-label="Headline on the thumbnail"
+            placeholder="No headline"
+            className="field min-w-0 flex-1 basis-52 font-semibold uppercase"
+          />
+          <div role="group" aria-label="Headline style" className="flex rounded-xl border border-neutral-700 p-1">
+            {STYLES.map(([value, label]) => (
+              <button key={value} aria-pressed={style === value} onClick={() => setStyle(value)} className="segment">
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button onClick={download} className="btn btn-primary px-4 py-2.5 text-sm">
+            <Download className="size-4" aria-hidden="true" /> Download
+          </button>
           <button onClick={copyTitle} className="btn btn-quiet px-4 py-2.5 text-sm">
             {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
             {copied ? 'Copied' : 'Copy title'}
           </button>
-          <a href={result.imageUrl} download={`thumbnail-${result.id}.jpg`} className="btn btn-primary px-4 py-2.5 text-sm">
-            <Download className="size-4" aria-hidden="true" /> Download
-          </a>
         </div>
       </div>
     </article>

@@ -29,15 +29,16 @@ const HOOKS: { kind: SampleKind; title: string }[] = [
 ];
 
 const STEPS = [
-  ['Drop your video', 'MP4, MOV or WebM. We grab three frames right in your browser, so there is no long upload.'],
+  ['Drop a video or paste a link', 'Upload an MP4, MOV or WebM, or paste a YouTube link. No long upload: we only need a few frames.'],
   ['We find the hook', 'AI studies those frames and plans three different reasons for a stranger to stop scrolling.'],
-  ['Post the winner', 'Pick a favourite, copy its title and download. Not sold? Run it again.'],
+  ['Post the winner', 'Reword the headline, add your watermark if you want one, then download. Not sold? Run it again for new ideas.'],
 ];
 
 const FAQ = [
   ['Is it free?', 'Yes, while we are in beta. Everyone shares a daily limit, so if it runs out, come back the next day.'],
-  ['Do you store my video?', 'No. Your video file never leaves your device. Three small frames, plus your photo if you add one, are sent to our AI provider to make the thumbnails.'],
-  ['Which videos work?', 'MP4, MOV and WebM. If a file will not load, export it as a standard H.264 MP4 and try again.'],
+  ['Do you store my video?', 'No. An uploaded file never leaves your device. A few small frames, plus your photo and notes if you add them, are sent to our AI provider to make the thumbnails.'],
+  ['Can I use a YouTube link?', 'Yes, for any public or unlisted video, including Shorts. We use the title and the still frames YouTube publishes for it. Uploading the file gives the AI more to look at. Please only use videos you have the right to use.'],
+  ['Which files work?', 'MP4, MOV and WebM. If a file will not load, export it as a standard H.264 MP4 and try again.'],
   ['Can I put my own face on it?', 'Yes. Add a clear, well-lit photo in the studio and it becomes the main subject. AI likeness is not perfect, so check the result before you post.'],
 ];
 
@@ -66,7 +67,7 @@ export const LandingPage: React.FC = () => (
             Great video. <span className="text-brand">Zero clicks.</span> Fix that.
           </h1>
           <p className="mt-7 max-w-lg text-lg leading-relaxed text-neutral-300 md:text-xl">
-            Your thumbnail gets one glance. Drop in your video and get three that make people stop, each with its own hook and title.
+            Your thumbnail gets one glance. Drop in your video or paste a YouTube link and get three that make people stop, each with its own hook and title.
           </p>
           <div className="mt-9 flex flex-wrap gap-3">
             <Cta>Make my thumbnails</Cta>
@@ -142,7 +143,7 @@ export const LandingPage: React.FC = () => (
             <Lock className="size-6 shrink-0 text-hook" aria-hidden="true" />
             <div>
               <h3 className="text-xl font-bold">Your video stays yours</h3>
-              <p className="mt-2 leading-relaxed text-neutral-400">The file never leaves your device. We only send three small frames.</p>
+              <p className="mt-2 leading-relaxed text-neutral-400">The file never leaves your device. We only send a few small frames.</p>
             </div>
           </article>
           <article className="card flex gap-5 p-6 md:col-span-3 md:p-8">
