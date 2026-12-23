@@ -47,7 +47,7 @@ export const ImageCard: React.FC<ImageCardProps> = ({ result, index, watermark, 
   };
 
   return (
-    <article className="card rise overflow-hidden" style={{ animationDelay: `${index * 0.08}s` }}>
+    <article className="card rise overflow-hidden" style={{ '--delay': `${index * 0.08}s` } as React.CSSProperties}>
       <canvas ref={canvasRef} role="img" aria-label={`Thumbnail: ${headline || result.title}`} className="block aspect-video w-full" />
       <div className="space-y-4 p-5">
         <h3 className="text-lg font-bold leading-snug">{result.title}</h3>
