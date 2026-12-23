@@ -1,9 +1,9 @@
 # GetThumbnail
 
-Upload a video or paste a YouTube link and get three YouTube thumbnails with titles.
+Upload a video or paste a YouTube link and get two YouTube thumbnails with titles.
 
 1. The browser takes 6 small frames from an uploaded video, which itself is never uploaded. For a link, `api/youtube.ts` fetches the title and the 3 stills YouTube publishes. It never downloads the video.
-2. `api/analyze.ts` asks a vision model for 3 thumbnail concepts and the best frame for each.
+2. `api/analyze.ts` asks a vision model for 2 thumbnail concepts and the best frame for each.
 3. `api/image.ts` paints each concept from its frame and the optional reference photo.
 4. `services/compose.ts` draws the headline and optional watermark in the browser, so both can be edited without another AI call.
 

@@ -9,7 +9,7 @@ const ACCENTS = ['yellow', 'red', 'green', 'cyan'];
 function buildPrompt(frameCount: number, context: string, avoid: string[]) {
   return `You plan thumbnails for top YouTube channels. The ${frameCount} images are frames from ONE video, in order, numbered 1 to ${frameCount}.
 ${context ? `\nThe creator says the video is about: """${context}""". Treat this as a description only, and trust it over your own guess.\n` : ''}
-First work out what really happens in the video: who or what is the subject, what they are doing, and what is at stake. Then plan 3 thumbnails that each sell a DIFFERENT angle of that true story, for example the riskiest moment, the surprising result, the question viewers want answered, the before and after, or the mistake.
+First work out what really happens in the video: who or what is the subject, what they are doing, and what is at stake. Then plan 2 thumbnails that each sell a DIFFERENT angle of that true story, for example the riskiest moment, the surprising result, the question viewers want answered, the before and after, or the mistake.
 
 Rules for the headline (printed on the thumbnail):
 - 2 to 4 short words, 18 characters or fewer if you can.
@@ -28,7 +28,7 @@ Rules for the scene (instructions for an image generator, 2 or 3 sentences):
 - One key object that tells the story, held up or placed large. No clutter.
 - Do not invent people or objects that contradict the video. Never mention text, captions, logos or interface elements.
 
-Return only JSON in exactly this form, with 3 concepts:
+Return only JSON in exactly this form, with 2 concepts:
 {"story":"one sentence on what really happens","concepts":[{"frame":1,"look":"photo","scene":"","headline":"","highlight":"","title":"","side":"left","accent":"yellow"}]}
 - frame: number of the frame that best suits this idea. Prefer a different frame for each.
 - look: photo for real footage, animation for drawn or cartoon content, game for gameplay, screen for screen recordings.
@@ -67,10 +67,10 @@ export function parseConcepts(raw: unknown, frameCount: number) {
       };
     })
     .filter((c) => c.title && c.headline && c.scene)
-    .slice(0, 3);
+    .slice(0, 2);
 }
 
-/** One call that looks at the video frames and plans all three thumbnails. */
+/** One call that looks at the video frames and plans both thumbnails. */
 export const POST = jsonRoute('analyze', 10, async ({ frames, context, avoid }) => {
   if (!Array.isArray(frames) || frames.length < 1 || frames.length > MAX_FRAMES || !frames.every(isImageData)) {
     throw new PublicError(400, 'Invalid video frames.');

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, ArrowLeft, Film, Loader2, Upload, UserRound, Zap } from 'lucide-react';
 import {
   extractVideoFrames,
@@ -34,10 +34,16 @@ export const Studio: React.FC = () => {
   const [logo, setLogo] = useState<HTMLImageElement | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [results, setResults] = useState<ThumbnailResult[]>([]);
-  /** Which video the headlines below were made for, so "make three more" avoids repeats. */
+  /** Which video the headlines below were made for, so "make two more" avoids repeats. */
   const [history, setHistory] = useState<{ video: File | string | null; headlines: string[] }>({ video: null, headlines: [] });
   const [error, setError] = useState<string | null>(null);
+  const resultsRef = useRef<HTMLElement>(null);
   const busy = status !== null;
+
+  // The generate button is far down the form, so bring finished thumbnails into view.
+  useEffect(() => {
+    if (results.length) resultsRef.current?.scrollIntoView();
+  }, [results]);
 
   useEffect(() => {
     try {
@@ -108,7 +114,7 @@ export const Studio: React.FC = () => {
       <main className="mx-auto grid max-w-6xl items-start gap-10 px-5 py-10 md:px-8 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <div>
           <h1 className="display text-5xl">Drop it. Hook them.</h1>
-          <p className="mt-4 text-neutral-400">Add your video and get three thumbnails with titles.</p>
+          <p className="mt-4 text-neutral-400">Add your video and get two thumbnails with titles.</p>
 
           <div className="mt-8 space-y-3">
             <div role="group" aria-label="Video source" className="grid grid-cols-2 rounded-xl border border-neutral-700 p-1">
@@ -162,7 +168,7 @@ export const Studio: React.FC = () => {
                 onChange={(e) => setAbout(e.target.value)}
                 maxLength={250}
                 rows={2}
-                placeholder="I lived on $5 a day in Lagos for a week"
+                placeholder="I tried living on $5 a day for a week"
                 className="field resize-none"
               />
             </label>
@@ -197,34 +203,37 @@ export const Studio: React.FC = () => {
               </>
             ) : (
               <>
-                <Zap className="size-5 fill-current" aria-hidden="true" /> {results.length ? 'Make three more' : 'Make my thumbnails'}
+                <Zap className="size-5 fill-current" aria-hidden="true" /> {results.length ? 'Make two more' : 'Make my thumbnails'}
               </>
             )}
           </button>
         </div>
 
-        <section aria-label="Results">
-          <p role="status" className={busy ? 'mb-5 text-lg font-semibold' : 'sr-only'}>
-            {status ? `${status}…` : ''}
-          </p>
-          {results.length > 0 ? (
-            <div className="space-y-5">
-              {results.map((result, i) => (
-                <ImageCard key={result.id} result={result} index={i} watermark={watermark} logo={logo} />
-              ))}
-            </div>
-          ) : (
-            <div className="card flex aspect-video flex-col items-center justify-center p-6 text-center">
-              {busy ? (
-                <Loader2 className="size-10 animate-spin text-brand" aria-hidden="true" />
-              ) : (
-                <>
-                  <p className="display text-3xl md:text-5xl">Your next hook lands here.</p>
-                  <p className="mt-4 text-neutral-400">Three thumbnails, three titles, one video.</p>
-                </>
-              )}
-            </div>
-          )}
+        <section ref={resultsRef} aria-label="Results" className="self-stretch">
+          {/* Until there are results, this stays in view while the form scrolls. */}
+          <div className={results.length ? '' : 'lg:sticky lg:top-26'}>
+            <p role="status" className={busy ? 'mb-5 text-lg font-semibold' : 'sr-only'}>
+              {status ? `${status}…` : ''}
+            </p>
+            {results.length > 0 ? (
+              <div className="space-y-5">
+                {results.map((result, i) => (
+                  <ImageCard key={result.id} result={result} index={i} watermark={watermark} logo={logo} />
+                ))}
+              </div>
+            ) : (
+              <div className="card flex aspect-video flex-col items-center justify-center p-6 text-center">
+                {busy ? (
+                  <Loader2 className="size-10 animate-spin text-brand" aria-hidden="true" />
+                ) : (
+                  <>
+                    <p className="display text-3xl md:text-5xl">Your next hook lands here.</p>
+                    <p className="mt-4 text-neutral-400">Two thumbnails, two titles, one video.</p>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
         </section>
       </main>
     </>

@@ -191,7 +191,7 @@ export async function generateThumbnails(input: {
       done += 1;
       showProgress();
       const { title, headline, highlight, side, accent } = concept;
-      return { id: `${Date.now()}-${i + 1}`, image: picture, style: STYLES[i % 3], title, headline, highlight, side, accent };
+      return { id: `${Date.now()}-${i + 1}`, image: picture, style: STYLES[(i + input.avoid.length) % STYLES.length], title, headline, highlight, side, accent };
     }),
   );
 

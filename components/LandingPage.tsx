@@ -25,15 +25,27 @@ const NAV = [
   ['#faq', 'FAQ'],
 ];
 
+const SOCIALS = [
+  [
+    'Developer on X',
+    'https://x.com/dezcendant',
+    'M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z',
+  ],
+  [
+    'Developer on GitHub',
+    'https://github.com/Oluwashola001',
+    'M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12',
+  ],
+];
+
 const HOOKS: { kind: SampleKind; title: string }[] = [
   { kind: 'edge', title: 'I had one way down. It was gone.' },
   { kind: 'close', title: 'Why I almost turned back at the top' },
-  { kind: 'wide', title: '14 hours on a wall with no rope' },
 ];
 
 const STEPS = [
   ['Drop a video or paste a link', 'Upload an MP4, MOV or WebM, or paste a YouTube link. No long upload: we only need a few frames.'],
-  ['We find the hook', 'AI studies those frames and plans three different reasons for a stranger to stop scrolling.'],
+  ['We find the hook', 'AI studies those frames and plans two different reasons for a stranger to stop scrolling.'],
   ['Post the winner', 'Reword the headline, add your watermark if you want one, then download. Not sold? Run it again for new ideas.'],
 ];
 
@@ -79,7 +91,7 @@ export const LandingPage: React.FC = () => {
               </span>
             </h1>
             <p className="rise mt-7 max-w-lg text-lg leading-relaxed text-neutral-300 md:text-xl" style={delay(0.32)}>
-              Your thumbnail gets one glance. Drop in your video or paste a YouTube link and get three that make people stop, each with its own hook and title.
+              Your thumbnail gets one glance. Drop in your video or paste a YouTube link and get two that make people stop, each with its own hook and title.
             </p>
             <div className="rise mt-9 flex flex-wrap gap-3" style={delay(0.4)}>
               <Cta>Make my thumbnails</Cta>
@@ -89,14 +101,11 @@ export const LandingPage: React.FC = () => {
             </div>
             <p className="rise mt-6 text-sm text-neutral-400" style={delay(0.48)}>Free in beta. No sign-up.</p>
           </div>
-          <div className="mx-auto grid w-full max-w-xl grid-cols-2 gap-3">
-            <div className="rise col-span-2" style={delay(0.2)}>
+          <div className="mx-auto w-full max-w-xl space-y-4">
+            <div className="rise w-[86%]" style={delay(0.2)}>
               <SampleThumbnail kind="edge" />
             </div>
-            <div className="rise" style={delay(0.45)}>
-              <SampleThumbnail kind="close" />
-            </div>
-            <div className="rise" style={delay(0.6)}>
+            <div className="rise ml-auto w-[86%]" style={delay(0.45)}>
               <SampleThumbnail kind="wide" />
             </div>
           </div>
@@ -127,14 +136,14 @@ export const LandingPage: React.FC = () => {
         </div>
 
         <Wrap id="features">
-          <h2 data-reveal className="display max-w-3xl text-5xl md:text-7xl">One video. Three ways to win the click.</h2>
+          <h2 data-reveal className="display max-w-3xl text-5xl md:text-7xl">One video. Two ways to win the click.</h2>
           <div className="mt-12 grid gap-4 md:grid-cols-6">
             <article className="card p-6 md:col-span-6 md:p-8">
-              <h3 className="text-2xl font-bold">Three angles, not three copies</h3>
+              <h3 className="text-2xl font-bold">Two angles, not two copies</h3>
               <p className="mt-2 max-w-2xl text-neutral-400">
                 Each thumbnail sells a different side of the same story, and comes with a title to match.
               </p>
-              <div className="mt-7 grid gap-5 sm:grid-cols-3">
+              <div className="mt-7 grid gap-5 sm:grid-cols-2">
                 {HOOKS.map(({ kind, title }, i) => (
                   <div key={kind} data-reveal style={delay(i * 0.12)}>
                     <SampleThumbnail kind={kind} />
@@ -217,6 +226,22 @@ export const LandingPage: React.FC = () => {
       <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-10 md:px-8">
         <Logo />
         <p className="text-sm text-neutral-400">© {new Date().getFullYear()} GetThumbnail</p>
+        <div className="flex gap-1">
+          {SOCIALS.map(([label, href, path]) => (
+            <a
+              key={href}
+              href={href}
+              target="_blank"
+              rel="noopener"
+              aria-label={label}
+              className="rounded-lg p-2.5 text-neutral-400 transition-colors hover:text-white"
+            >
+              <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden="true">
+                <path d={path} />
+              </svg>
+            </a>
+          ))}
+        </div>
       </footer>
     </>
   );
