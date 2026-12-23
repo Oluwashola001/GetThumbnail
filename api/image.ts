@@ -15,11 +15,11 @@ const LOOKS: Record<string, string> = {
 const toBlob = (base64: string) => new Blob([Buffer.from(base64, 'base64')], { type: 'image/jpeg' });
 
 /** Paints one 16:9 picture, or one panel of a comparison. Words are added later, in the browser. */
-export const POST = jsonRoute('image', 30, async ({ scene, look, layout, side, frame, referenceImage }) => {
+export const POST = jsonRoute('image', 30, async ({ scene, look, layout, side, frame, referenceImage, previousPanel }) => {
   if (typeof scene !== 'string' || !scene.trim() || scene.length > 900) {
     throw new PublicError(400, 'Invalid scene.');
   }
-  if ((frame !== undefined && !isImageData(frame)) || (referenceImage !== undefined && !isImageData(referenceImage))) {
+  if ([frame, referenceImage, previousPanel].some((image) => image !== undefined && !isImageData(image))) {
     throw new PublicError(400, 'Invalid image.');
   }
   const panel = layout === 'versus';
@@ -28,6 +28,7 @@ export const POST = jsonRoute('image', 30, async ({ scene, look, layout, side, f
   const references: string[] = [];
   if (frame) references.push(frame);
   if (referenceImage) references.push(referenceImage);
+  if (previousPanel) references.push(previousPanel);
 
   const form = new FormData();
   form.append(
@@ -40,9 +41,12 @@ export const POST = jsonRoute('image', 30, async ({ scene, look, layout, side, f
         : `Composition: the subject is large and close up on the ${subjectSide} half of a wide 16:9 frame, readable at a tiny size. The ${textSide} half is the same bright, vivid background, simple and uncluttered, with no person, face or object in it.`,
       frame ? 'Image 1 is a frame from the video: keep the same subject, clothing, setting and key objects.' : '',
       referenceImage
-        ? `Image ${references.length} shows the main person or object: make them the subject, with the same face, hair and features.`
+        ? `Image ${frame ? 2 : 1} shows the main person or object: make them the subject, with the same face, hair and features.`
         : '',
-      'The picture contains no text, letters, numbers, captions, logos, borders or watermarks. Any screen in it is blank or turned away.',
+      previousPanel
+        ? `Image ${references.length} is the matching picture for a before-and-after pair: show exactly the same person or object, same face, hair, age and clothes, but follow the new expression, props and background described above.`
+        : '',
+      'All packaging, clothing and objects are plain and unbranded. The picture contains no text, letters, numbers, captions, logos, borders or watermarks. Any screen in it is blank or turned away.',
     ]
       .filter(Boolean)
       .join(' '),

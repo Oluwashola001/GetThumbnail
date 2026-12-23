@@ -180,20 +180,24 @@ export async function generateThumbnails(input: {
       // Drawn and game looks copy the style of the frame, so they always need it.
       const needsFrame = concept.useFrame || look === 'animation' || look === 'game';
       const scenes = layout === 'versus' ? panels.map((panel) => panel.scene) : [concept.scene];
-      const images = await Promise.all(
-        scenes.map(async (scene) => {
-          const { image } = await post<{ image: string }>('/api/image', {
-            scene,
-            look,
-            layout,
-            side,
-            frame: needsFrame ? input.videoFrames[concept.frame] : undefined,
-            referenceImage: input.referenceImage,
-          });
-          // The browser detects the real format; the declared type does not matter.
-          return loadImage(`data:image/jpeg;base64,${image}`, 'The generated image was damaged. Please try again.');
-        }),
-      );
+      const images: HTMLImageElement[] = [];
+      for (const scene of scenes) {
+        const [previous] = images;
+        const { image } = await post<{ image: string }>('/api/image', {
+          scene,
+          look,
+          layout,
+          side,
+          frame: needsFrame ? input.videoFrames[concept.frame] : undefined,
+          referenceImage: input.referenceImage,
+          // The second panel copies the first, so both show the same person.
+          previousPanel: previous && toSmallJpeg(previous, previous.naturalWidth, previous.naturalHeight),
+        });
+        // The browser detects the real format; the declared type does not matter.
+        images.push(
+          await loadImage(`data:image/jpeg;base64,${image}`, 'The generated image was damaged. Please try again.'),
+        );
+      }
       done += 1;
       showProgress();
       return {

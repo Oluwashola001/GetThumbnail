@@ -35,7 +35,7 @@ Rules for each scene (instructions for an image generator, 2 or 3 sentences):
 - Describe only what can be seen: subject, exact facial expression, pose, what they hold, clothing, setting, and a named vivid background colour. Bright and bold, never grey, white or empty.
 - One dominant subject, close up, head and hands large.
 - Real footage of a person, place or event: stay true to it and do not invent people. An explainer, tutorial, commentary or screen recording: create a relatable character living the problem or the result.
-- Never ask for words, numbers, logos, charts with figures or app screens. The words are added later.
+- Packaging, clothes and signs are plain and unbranded. Never ask for words, numbers, logos, charts with figures or app screens. The words are added later.
 
 Rules for the words:
 - headline: 1 to 4 short words, concrete, spoken like a person. It must raise a question the video answers, and never lie. For "versus" use 1 or 2 words that sit between the panels, that name the puzzle, such as "SAME OVEN?" or "ONE CHANGE".
@@ -43,7 +43,7 @@ Rules for the words:
 - These examples only show the style. Write your own words for this video.
 - Give the cause, the cost or the contradiction. Never just name a feeling or describe the picture.
 - Banned: WOW, OMG, INSANE, SHOCKING, EPIC, AMAZING, SECRET, ULTIMATE, IT STOPS HERE, GAME CHANGER, YOU WON'T BELIEVE.
-- label (versus only): 1 to 3 words or a number that make the contrast concrete, such as "DAY 1" and "DAY 30", or "$4" and "$400". The left is the worse or earlier side, the right the better or later one. Use numbers only from the description or the frames.
+- label (versus only): 1 to 3 words or a number that make the contrast concrete, such as "DAY 1" and "DAY 30", or "$4" and "$400". The left is the worse or earlier side, the right the better or later one. NEVER make up a number, price or date: use one only if the description or the frames give it, otherwise use words.
 - title: under 60 characters, natural and specific, adding something the headline does not say.
 ${avoid.length ? `- Already used, so find new angles: ${avoid.join(' | ')}\n` : ''}
 Finish with only this JSON, with 2 concepts:
@@ -62,7 +62,15 @@ const text = (value: unknown, max: number) => (typeof value === 'string' ? value
 const oneOf = (value: unknown, options: string[], fallback: string) =>
   options.includes(value as string) ? (value as string) : fallback;
 
-export function parseConcepts(raw: unknown, frameCount: number) {
+const numbersIn = (value: string): string[] => value.replace(/(\d),(?=\d)/g, '$1').match(/\d+(\.\d+)?/g) ?? [];
+
+/** True when every number was really given by the creator. "1" is allowed, as in "DAY 1". */
+const numbersAreReal = (value: string, context: string) => {
+  const known = numbersIn(context);
+  return numbersIn(value).every((n) => n === '1' || known.includes(n));
+};
+
+export function parseConcepts(raw: unknown, frameCount: number, context = '') {
   let data: any = raw;
   if (typeof raw === 'string') {
     // Models sometimes wrap JSON in a code fence or a sentence.
@@ -80,6 +88,10 @@ export function parseConcepts(raw: unknown, frameCount: number) {
         .slice(0, 2)
         .map((p: any) => ({ scene: text(p?.scene, 900), label: text(String(p?.label ?? ''), 24) }))
         .filter((p: { scene: string }) => p.scene);
+      // The model sometimes makes up figures. Neutral labels are better than false ones.
+      if (context && panels.some((p: { label: string }) => !numbersAreReal(p.label, context))) {
+        panels.forEach((p: { label: string }, side: number) => (p.label = side === 0 ? 'BEFORE' : 'AFTER'));
+      }
       return {
         title: text(c?.title, 100),
         headline: text(c?.headline, 40),
@@ -121,7 +133,7 @@ export const POST = jsonRoute('analyze', 10, async ({ frames, context, avoid }) 
     chat_template_kwargs: { enable_thinking: false },
   });
 
-  const concepts = parseConcepts(result?.choices?.[0]?.message?.content ?? result?.response, frames.length);
+  const concepts = parseConcepts(result?.choices?.[0]?.message?.content ?? result?.response, frames.length, text(context, 1500));
   if (concepts.length === 0) {
     console.error('Unusable analysis result', JSON.stringify(result)?.slice(0, 500));
     throw new PublicError(502, 'Could not understand this video. Please try again.');
