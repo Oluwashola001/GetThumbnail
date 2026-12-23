@@ -30,7 +30,7 @@ export const POST = jsonRoute('image', 30, async ({ scene, look, side, frame, re
     'prompt',
     [
       scene.trim(),
-      `Composition: the subject is large and close, filling the ${subjectSide} half of a wide 16:9 frame, sharp and instantly readable at a tiny size. The ${textSide} half is plain, darker, softly blurred background with nothing important in it.`,
+      `Composition: the subject is large and close, filling the ${subjectSide} half of a wide 16:9 frame, sharp and instantly readable at a tiny size. The ${textSide} half is plain, darker, softly blurred background with no person, face, character or object in it.`,
       'Image 1 is a frame from the video: keep the same subject, clothing, setting and key objects.',
       referenceImage
         ? 'Image 2 shows the main person or object: make them the subject, with exactly the same face, hair and features.'

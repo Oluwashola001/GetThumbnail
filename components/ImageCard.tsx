@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Copy, Download } from 'lucide-react';
+import { ArrowLeftRight, Check, Copy, Download } from 'lucide-react';
 import { drawThumbnail, toJpeg } from '../services/compose';
 import type { TextStyle, ThumbnailResult, Watermark } from '../types';
 
@@ -20,11 +20,12 @@ export const ImageCard: React.FC<ImageCardProps> = ({ result, index, watermark, 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [headline, setHeadline] = useState(result.headline);
   const [style, setStyle] = useState(result.style);
+  const [side, setSide] = useState(result.side);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    drawThumbnail(canvasRef.current!, { ...result, headline, style }, watermark, logo);
-  }, [result, headline, style, watermark, logo]);
+    drawThumbnail(canvasRef.current!, { ...result, headline, style, side }, watermark, logo);
+  }, [result, headline, style, side, watermark, logo]);
 
   const download = async () => {
     const url = URL.createObjectURL(await toJpeg(canvasRef.current!));
@@ -70,6 +71,9 @@ export const ImageCard: React.FC<ImageCardProps> = ({ result, index, watermark, 
         <div className="flex flex-wrap gap-2">
           <button onClick={download} className="btn btn-primary px-4 py-2.5 text-sm">
             <Download className="size-4" aria-hidden="true" /> Download
+          </button>
+          <button onClick={() => setSide(side === 'left' ? 'right' : 'left')} className="btn btn-quiet px-4 py-2.5 text-sm">
+            <ArrowLeftRight className="size-4" aria-hidden="true" /> Move text {side === 'left' ? 'right' : 'left'}
           </button>
           <button onClick={copyTitle} className="btn btn-quiet px-4 py-2.5 text-sm">
             {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}

@@ -15,6 +15,7 @@ Rules for the headline (printed on the thumbnail):
 - 2 to 4 short words, 18 characters or fewer if you can.
 - Concrete: use a real object, number, place, price or action from this video. A number only if the frames or the description show it.
 - It must make a viewer ask "wait, what?" without lying about the video.
+- Do not just name a feeling or describe the picture ("HE'S ANGRY", "SO SCARED"). Give the cause, the cost or the consequence instead ("HE STOLE IT", "ONE HAND LEFT").
 - Sound like a person talking, not an advert. Good: "IT SNAPPED", "$3 VS $300", "HE SAID NO", "DAY 30", "NEVER AGAIN", "I WAS WRONG".
 - Banned: WOW, OMG, INSANE, SHOCKING, EPIC, AMAZING, UNBELIEVABLE, SECRET, ULTIMATE, "YOU WON'T BELIEVE", "CAN YOU SURVIVE".
 - The headline must add something the title does not say.
