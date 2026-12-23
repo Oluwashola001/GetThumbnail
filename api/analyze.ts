@@ -15,7 +15,7 @@ ${
     : 'The creator gave no description, so work out the topic from the frames, including any words visible in them.'
 }
 
-Think it through before you answer:
+Think it through in this order, and write your thinking in the first fields of the JSON:
 1. What does a viewer get or find out by watching? Say it in one plain sentence.
 2. Who is this for, and what do they already want, fear or believe about it?
 3. What is the most surprising, costly or contradictory thing here? That tension is the hook.
@@ -45,7 +45,8 @@ Rules for the words:
 - title: under 60 characters, natural and specific, adding something the headline does not say.
 ${avoid.length ? `- Already used, so find new angles: ${avoid.join(' | ')}\n` : ''}
 Finish with only this JSON, with 2 concepts:
-{"promise":"","concepts":[{"layout":"single","look":"photo","scene":"","panels":[],"headline":"","highlight":"","title":"","side":"left","accent":"yellow","frame":1,"useFrame":true},{"layout":"versus","look":"illustration","scene":"","panels":[{"scene":"","label":""},{"scene":"","label":""}],"headline":"","highlight":"","title":"","side":"left","accent":"yellow","frame":1,"useFrame":false}]}
+{"promise":"","audience":"","tension":"","ideas":["","","","",""],"concepts":[{"layout":"single","look":"photo","scene":"","panels":[],"headline":"","highlight":"","title":"","side":"left","accent":"yellow","frame":1,"useFrame":true},{"layout":"versus","look":"illustration","scene":"","panels":[{"scene":"","label":""},{"scene":"","label":""}],"headline":"","highlight":"","title":"","side":"left","accent":"yellow","frame":1,"useFrame":false}]}
+- promise, audience and tension: one short sentence each, answering 1, 2 and 3. ideas: 5 visual ideas of at most 15 words each, answering 4. concepts: your 2 strongest, fully worked out.
 - layout, look and side are examples: choose what suits each idea.
 - scene: for "single" only. panels: exactly 2 for "versus", each with a complete scene that repeats the full description of the character.
 - look: photo for real people, places and food; illustration for bold cartoon characters, often best for explainers; animation or game only if the video itself is one.
@@ -64,8 +65,7 @@ export function parseConcepts(raw: unknown, frameCount: number) {
   if (typeof raw === 'string') {
     // Models sometimes wrap JSON in a code fence or a sentence.
     try {
-      const start = Math.max(raw.search(/\{\s*"promise"/), 0) || raw.indexOf('{');
-      data = JSON.parse(raw.slice(start, raw.lastIndexOf('}') + 1));
+      data = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
     } catch {
       data = null;
     }
@@ -113,9 +113,10 @@ export const POST = jsonRoute('analyze', 10, async ({ frames, context, avoid }) 
         ],
       },
     ],
-    max_tokens: 8000,
-    // Reasoning costs a few seconds and makes far better ideas. JSON mode would cut it short.
-    chat_template_kwargs: { enable_thinking: true },
+    max_tokens: 3000,
+    response_format: { type: 'json_object' },
+    // Built-in thinking runs past our time limit, so the prompt asks for short written reasoning instead.
+    chat_template_kwargs: { enable_thinking: false },
   });
 
   const concepts = parseConcepts(result?.choices?.[0]?.message?.content ?? result?.response, frames.length);
