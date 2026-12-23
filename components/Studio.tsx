@@ -34,7 +34,7 @@ export const Studio: React.FC = () => {
   const [logo, setLogo] = useState<HTMLImageElement | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [results, setResults] = useState<ThumbnailResult[]>([]);
-  /** Which video the headlines below were made for, so "make two more" avoids repeats. */
+  /** Which video the headlines below were made for, so "try a new idea" avoids repeats. */
   const [history, setHistory] = useState<{ video: File | string | null; headlines: string[]; layouts: Layout[] }>({
     video: null,
     headlines: [],
@@ -99,7 +99,8 @@ export const Studio: React.FC = () => {
       setHistory({
         video: currentVideo,
         headlines: [...avoid, ...thumbnails.map((t) => t.headline)],
-        layouts: thumbnails.map((t) => t.layout),
+        // Only the last few, so every layout comes round again.
+        layouts: [...(sameVideo ? history.layouts : []), ...thumbnails.map((t) => t.layout)].slice(-3),
       });
       if (warning) setError(warning);
     } catch (err) {
@@ -124,7 +125,7 @@ export const Studio: React.FC = () => {
       <main className="mx-auto grid max-w-6xl items-start gap-10 px-5 py-10 md:px-8 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <div>
           <h1 className="display text-5xl">Drop it. Hook them.</h1>
-          <p className="mt-4 text-neutral-400">Add your video and get two thumbnails with titles.</p>
+          <p className="mt-4 text-neutral-400">Add your video and get one standout thumbnail with a title.</p>
 
           <div className="mt-8 space-y-3">
             <div role="group" aria-label="Video source" className="grid grid-cols-2 rounded-xl border border-neutral-700 p-1">
@@ -216,7 +217,7 @@ export const Studio: React.FC = () => {
               </>
             ) : (
               <>
-                <Zap className="size-5 fill-current" aria-hidden="true" /> {results.length ? 'Make two more' : 'Make my thumbnails'}
+                <Zap className="size-5 fill-current" aria-hidden="true" /> {results.length ? 'Try a new idea' : 'Make my thumbnail'}
               </>
             )}
           </button>
@@ -241,7 +242,7 @@ export const Studio: React.FC = () => {
                 ) : (
                   <>
                     <p className="display text-3xl md:text-5xl">Your next hook lands here.</p>
-                    <p className="mt-4 text-neutral-400">Two thumbnails, two titles, one video.</p>
+                    <p className="mt-4 text-neutral-400">One thumbnail and a title, built to be clicked.</p>
                   </>
                 )}
               </div>

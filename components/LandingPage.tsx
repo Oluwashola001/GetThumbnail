@@ -45,13 +45,13 @@ const HOOKS: { kind: SampleKind; title: string }[] = [
 
 const STEPS = [
   ['Drop a video or paste a link', 'Upload an MP4, MOV or WebM, or paste a YouTube link. No long upload: we only need a few frames.'],
-  ['We find the hook', 'AI studies those frames and plans two different reasons for a stranger to stop scrolling.'],
-  ['Post the winner', 'Reword the headline, add your watermark if you want one, then download. Not sold? Run it again for new ideas.'],
+  ['We find the hook', 'AI studies those frames and your notes, weighs up several ideas and keeps the one most likely to stop the scroll.'],
+  ['Post it', 'Reword the headline, add your watermark if you want one, then download. Not sold? Run it again for new ideas.'],
 ];
 
 const FAQ = [
   ['Is it free?', 'Yes, while we are in beta. Everyone shares a daily limit, so if it runs out, come back the next day.'],
-  ['Do you store my video?', 'No. An uploaded file never leaves your device. A few small frames, plus your photo and notes if you add them, are sent to our AI provider to make the thumbnails.'],
+  ['Do you store my video?', 'No. An uploaded file never leaves your device. A few small frames, plus your photo and notes if you add them, are sent to our AI provider to make the thumbnail.'],
   ['Can I use a YouTube link?', 'Yes, for any public or unlisted video, including Shorts. We use the title and the still frames YouTube publishes for it. Uploading the file gives the AI more to look at. Please only use videos you have the right to use.'],
   ['Which files work?', 'MP4, MOV and WebM. If a file will not load, export it as a standard H.264 MP4 and try again.'],
   ['Can I put my own face on it?', 'Yes. Add a clear, well-lit photo in the studio and it becomes the main subject. AI likeness is not perfect, so check the result before you post.'],
@@ -91,10 +91,10 @@ export const LandingPage: React.FC = () => {
               </span>
             </h1>
             <p className="rise mt-7 max-w-lg text-lg leading-relaxed text-neutral-300 md:text-xl" style={delay(0.32)}>
-              Your thumbnail gets one glance. Drop in your video or paste a YouTube link and get two that make people stop, each with its own hook and title.
+              Your thumbnail gets one glance. Drop in your video or paste a YouTube link and get one that makes people stop, with a hook and title to match.
             </p>
             <div className="rise mt-9 flex flex-wrap gap-3" style={delay(0.4)}>
-              <Cta>Make my thumbnails</Cta>
+              <Cta>Make my thumbnail</Cta>
               <a href="#why" className="btn btn-quiet text-lg">
                 See the difference
               </a>
@@ -136,12 +136,12 @@ export const LandingPage: React.FC = () => {
         </div>
 
         <Wrap id="features">
-          <h2 data-reveal className="display max-w-3xl text-5xl md:text-7xl">One video. Two ways to win the click.</h2>
+          <h2 data-reveal className="display max-w-3xl text-5xl md:text-7xl">One video. One thumbnail worth the click.</h2>
           <div className="mt-12 grid gap-4 md:grid-cols-6">
             <article className="card p-6 md:col-span-6 md:p-8">
-              <h3 className="text-2xl font-bold">Two angles, not two copies</h3>
+              <h3 className="text-2xl font-bold">Many ideas in. One comes out.</h3>
               <p className="mt-2 max-w-2xl text-neutral-400">
-                Each thumbnail sells a different side of the same story, and comes with a title to match.
+                The same story can be sold in different ways, like these two. We weigh up the angles and make only the strongest, with a title to match.
               </p>
               <div className="mt-7 grid gap-5 sm:grid-cols-2">
                 {HOOKS.map(({ kind, title }, i) => (
@@ -217,7 +217,7 @@ export const LandingPage: React.FC = () => {
           <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-5 py-20 md:px-8 md:py-24">
             <h2 data-reveal className="display max-w-4xl text-5xl md:text-8xl">Stop getting scrolled past.</h2>
             <a href="#studio" className="btn bg-black text-lg text-white hover:bg-white hover:text-black">
-              Make my thumbnails <ArrowRight className="nudge size-5" aria-hidden="true" />
+              Make my thumbnail <ArrowRight className="nudge size-5" aria-hidden="true" />
             </a>
           </div>
         </section>

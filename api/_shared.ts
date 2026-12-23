@@ -10,7 +10,7 @@ export class PublicError extends Error {
 }
 
 /** Reads a setting, forgiving stray spaces, quotes or a pasted "NAME=" / "Bearer " prefix. */
-function readSetting(name: string, format: RegExp): string {
+export function readSetting(name: string, format: RegExp): string {
   const value = (process.env[name] ?? '')
     .replace(/[\s\u200B-\u200D\uFEFF]+/g, ' ')
     .trim()
@@ -75,7 +75,7 @@ const hits = new Map<string, number[]>();
 
 /**
  * Best-effort limit per visitor. The counts live in this server instance's memory,
- * so they reset on cold starts; Cloudflare's daily allowance is the hard stop.
+ * so they reset on cold starts. The hard stop is Cloudflare's daily allowance or OpenAI's spend limit.
  */
 function checkRateLimit(route: string, request: Request, perHour: number) {
   const ip = request.headers.get('x-real-ip') ?? 'unknown';

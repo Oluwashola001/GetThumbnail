@@ -171,7 +171,7 @@ export async function generateThumbnails(input: {
   ]);
 
   let done = 0;
-  const showProgress = () => input.onStatus(`Making thumbnails, ${done} of ${concepts.length} done`);
+  const showProgress = () => input.onStatus(concepts.length === 1 ? 'Making your thumbnail' : `Making thumbnails, ${done} of ${concepts.length} done`);
   showProgress();
 
   const settled = await Promise.allSettled(

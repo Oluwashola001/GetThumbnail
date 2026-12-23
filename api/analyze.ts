@@ -1,6 +1,8 @@
+import { callOpenAI, useOpenAI } from './_openai.js';
 import { isImageData, jsonRoute, PublicError, runModel } from './_shared.js';
 
 const MODEL = process.env.CLOUDFLARE_VISION_MODEL || '@cf/google/gemma-4-26b-a4b-it';
+const OPENAI_MODEL = process.env.OPENAI_TEXT_MODEL || 'gpt-6.2-sol';
 const MAX_FRAMES = 6;
 
 const LOOKS = ['photo', 'illustration', 'animation', 'game'];
@@ -22,7 +24,7 @@ Think it through in this order, and write your thinking in the first fields of t
 2. Who is this for, and what do they already want, fear or believe about it?
 3. What is the most surprising, costly or contradictory thing here? That tension is the hook.
 4. How could that tension be SHOWN, so a stranger gets it in half a second with the words covered up? Come up with at least 5 visual ideas, then throw away the obvious ones and any that only illustrate the topic.
-5. Keep the 2 strongest ideas. They must look like they came from two different designers: different angle, subject, setting, colours and layout.
+5. Judge every idea as a stranger scrolling past on a phone: is it clear at once, does it raise a question they need answered, does it look like nothing else in the feed, and is it true to the video? Keep only the ONE that wins, then push it further: a stronger moment, a closer view, a more telling detail.
 
 The design must fit THIS video. Match its subject, mood and audience: a calm travel film, a loud challenge, a recipe, a horror story and a finance explainer should look nothing alike. Choose the setting, light and colours from the video's own world, not a stock formula.
 
@@ -30,12 +32,12 @@ What makes an idea strong: a moment just before or after something happens, a su
 Overused, so only when nothing else fits: a shocked face with hands on the head, a person on a flat coloured background, someone staring at a phone.
 Never: a lone gadget on an empty background, tiny figures, abstract symbols or blocks as metaphors, people pointing at nothing.
 
-Layouts. Use two DIFFERENT ones, each because it suits the idea:
+Layouts. Pick the one that suits the idea:
 - "side": subject on one half, headline on the other. Good for one person or object with a clear statement.
 - "banner": subject fills the frame, headline in one strong strip along the bottom. Good for food, products, action and results.
 - "poster": big headline across the top, subject below it. Good for stories, challenges, lists and bold claims.
 - "moment": a full cinematic picture that does the talking, with 1 to 3 small words in a corner. Good for travel, nature, drama, documentaries and beautiful or shocking scenes.
-- "versus": two labelled panels. ONLY when the video itself is a comparison, test between options or before and after, and never for more than one of the two ideas. Do not turn an ordinary video into a comparison.
+- "versus": two labelled panels. ONLY when the video itself is a comparison, a test between options or a before and after. Do not turn an ordinary video into a comparison.
 ${usedLayouts.length ? `Already used for this video, so prefer others: ${usedLayouts.join(', ')}.\n` : ''}
 Rules for each scene (instructions for an image generator, 2 or 3 sentences):
 - Describe only what can be seen: subject, action, expression if there is a face, clothing, setting, light and main colours. It must read in half a second at the size of a stamp.
@@ -52,13 +54,13 @@ Rules for the words:
 - label (versus only): 1 to 3 words or a number that make the contrast concrete, such as "DAY 1" and "DAY 30", or "$4" and "$400". The left is the worse or earlier side, the right the better or later one. NEVER make up a number, price or date: use one only if the description or the frames give it, otherwise use words.
 - title: under 60 characters, natural and specific, adding something the headline does not say.
 ${avoid.length ? `- Already used, so find new angles: ${avoid.join(' | ')}\n` : ''}
-Finish with only this JSON, with 2 concepts:
+Finish with only this JSON, with exactly 1 concept:
 {"promise":"","audience":"","tension":"","ideas":["","","","",""],"concepts":[{"layout":"","why":"","look":"","lettering":"","scene":"","panels":[],"headline":"","highlight":"","title":"","side":"","accent":"","frame":1,"useFrame":true}]}
-- promise, audience and tension: one short sentence each, answering 1, 2 and 3. ideas: 5 visual ideas of at most 15 words each, answering 4. concepts: your 2 strongest, fully worked out.
+- promise, audience and tension: one short sentence each, answering 1, 2 and 3. ideas: 5 visual ideas of at most 15 words each, answering 4. concepts: only the winner, fully worked out.
 - layout: ${LAYOUTS.join(', ')}. why: at most 10 words on why it fits this video.
 - scene: always filled in, except for "versus". panels: [] except for "versus", where it is exactly 2 of {"scene":"","label":""}, each scene repeating the full description of the same subject.
 - look: photo for real people, places, food and objects; illustration for playful or abstract topics that suit a cartoon; animation or game only if the video itself is one.
-- lettering: bold (thick outline, energetic), block (words on solid boxes, punchy facts) or clean (plain white, calm, cinematic or premium). Use what fits the mood, different for each idea if you can.
+- lettering: bold (thick outline, energetic), block (words on solid boxes, punchy facts) or clean (plain white, calm, cinematic or premium). Use what fits the mood.
 - useFrame: true when the chosen frame shows the real subject and should guide the picture. false for slides, screen recordings, text or a plain talking head.
 - highlight: the strongest word of the headline.
 - side: left or right, where the headline goes for "side" and "moment".
@@ -88,7 +90,7 @@ export function parseConcepts(raw: unknown, frameCount: number, context = '') {
     }
   }
   const list: any[] = Array.isArray(data?.concepts) ? data.concepts : [];
-  const concepts = list
+  return list
     .map((c, i) => {
       const frame = Number(c?.frame) - 1;
       const panels = (c?.layout === 'versus' && Array.isArray(c.panels) ? c.panels : [])
@@ -115,19 +117,10 @@ export function parseConcepts(raw: unknown, frameCount: number, context = '') {
       };
     })
     .filter((c) => c.title && c.headline && (c.scene || c.panels.length))
-    .slice(0, 2);
-
-  // Variety is a promise, not a hope: two thumbnails from one run never share a layout.
-  const [first, second] = concepts;
-  if (second && first.layout === second.layout) {
-    second.scene ||= second.panels[1].scene;
-    second.panels = [];
-    second.layout = first.layout === 'poster' ? 'banner' : 'poster';
-  }
-  return concepts;
+    .slice(0, 1);
 }
 
-/** One call that looks at the video frames and plans both thumbnails. */
+/** One call that looks at the video frames and plans the thumbnail. */
 export const POST = jsonRoute('analyze', 10, async ({ frames, context, avoid, usedLayouts }) => {
   if (!Array.isArray(frames) || frames.length < 1 || frames.length > MAX_FRAMES || !frames.every(isImageData)) {
     throw new PublicError(400, 'Invalid video frames.');
@@ -136,26 +129,36 @@ export const POST = jsonRoute('analyze', 10, async ({ frames, context, avoid, us
 
   const layoutsSoFar = LAYOUTS.filter((layout) => Array.isArray(usedLayouts) && usedLayouts.includes(layout));
 
-  const result = await runModel(MODEL, {
+  const description = text(context, 1500);
+  const request = {
     messages: [
       {
         role: 'user',
         content: [
-          { type: 'text', text: buildPrompt(frames.length, text(context, 1500), used, layoutsSoFar) },
+          { type: 'text', text: buildPrompt(frames.length, description, used, layoutsSoFar) },
           ...frames.map((frame) => ({ type: 'image_url', image_url: { url: `data:image/jpeg;base64,${frame}` } })),
         ],
       },
     ],
-    max_tokens: 3000,
     response_format: { type: 'json_object' },
-    // Built-in thinking runs past our time limit, so the prompt asks for short written reasoning instead.
-    chat_template_kwargs: { enable_thinking: false },
-  });
+  };
+  const result = useOpenAI()
+    ? await callOpenAI(
+        'chat/completions',
+        { ...request, model: OPENAI_MODEL, reasoning_effort: 'medium', max_completion_tokens: 8000 },
+        120_000,
+      )
+    : await runModel(MODEL, {
+        ...request,
+        max_tokens: 3000,
+        // Built-in thinking runs past our time limit, so the prompt asks for short written reasoning instead.
+        chat_template_kwargs: { enable_thinking: false },
+      });
 
-  const concepts = parseConcepts(result?.choices?.[0]?.message?.content ?? result?.response, frames.length, text(context, 1500));
+  const concepts = parseConcepts(result?.choices?.[0]?.message?.content ?? result?.response, frames.length, description);
   if (concepts.length === 0) {
     console.error('Unusable analysis result', JSON.stringify(result)?.slice(0, 500));
     throw new PublicError(502, 'Could not understand this video. Please try again.');
   }
-  return { concepts };
+  return { concepts, usage: result?.usage };
 });
