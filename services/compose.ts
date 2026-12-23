@@ -7,7 +7,7 @@ const MARGIN = 56;
 /** The most room a headline may take in each layout; the picture keeps the rest. */
 const TEXT_ROOM = {
   side: { width: WIDTH * 0.52, height: HEIGHT * 0.66 },
-  banner: { width: WIDTH - MARGIN * 2, height: HEIGHT * 0.24 },
+  banner: { width: WIDTH - MARGIN * 2, height: HEIGHT * 0.36 },
   poster: { width: WIDTH - MARGIN * 2, height: HEIGHT * 0.3 },
   moment: { width: WIDTH * 0.42, height: HEIGHT * 0.26 },
 };

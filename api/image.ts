@@ -17,7 +17,7 @@ const LOOKS: Record<string, string> = {
 
 const toBlob = (base64: string) => new Blob([Buffer.from(base64, 'base64')], { type: 'image/jpeg' });
 
-async function paintWithOpenAI(prompt: string, size: string, references: string[]): Promise<string> {
+async function paintWithOpenAI(prompt: string, size: string, references: string[]) {
   // JPEG keeps the reply under Vercel's 4.5 MB limit.
   const settings = {
     model: OPENAI_MODEL,
@@ -36,13 +36,11 @@ async function paintWithOpenAI(prompt: string, size: string, references: string[
   } else {
     result = await callOpenAI('images/generations', { ...settings, output_compression: 92 }, 280_000);
   }
-  // Token counts only, so real costs can be checked in the Vercel logs.
-  console.log('OpenAI image usage', JSON.stringify(result.usage));
   const image = result.data?.[0]?.b64_json;
   if (typeof image !== 'string' || !image) {
     throw new PublicError(502, 'The image service returned no image. Please try again.');
   }
-  return image;
+  return { image, usage: result.usage };
 }
 
 /** Paints one 16:9 picture, or one panel of a comparison. Words are added later, in the browser. */
@@ -88,7 +86,7 @@ export const POST = jsonRoute('image', 30, async ({ scene, look, layout, side, f
     .filter(Boolean)
     .join(' ');
 
-  if (useOpenAI()) return { image: await paintWithOpenAI(prompt, panel ? '768x864' : '1536x864', references) };
+  if (useOpenAI()) return paintWithOpenAI(prompt, panel ? '768x864' : '1536x864', references);
 
   const form = new FormData();
   form.append('prompt', prompt);

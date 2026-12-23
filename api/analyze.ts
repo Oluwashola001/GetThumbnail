@@ -24,11 +24,12 @@ Think it through in this order, and write your thinking in the first fields of t
 2. Who is this for, and what do they already want, fear or believe about it?
 3. What is the most surprising, costly or contradictory thing here? That tension is the hook.
 4. How could that tension be SHOWN, so a stranger gets it in half a second with the words covered up? Come up with at least 5 visual ideas, then throw away the obvious ones and any that only illustrate the topic.
-5. Judge every idea as a stranger scrolling past on a phone: is it clear at once, does it raise a question they need answered, does it look like nothing else in the feed, and is it true to the video? Keep only the ONE that wins, then push it further: a stronger moment, a closer view, a more telling detail.
+5. Judge every idea as a stranger scrolling past on a phone: is it clear at once, does it raise a question they need answered, does it make them feel something, does it look like nothing else in the feed, and is it true to the video? Keep only the ONE that wins, then push it further: a stronger moment, a closer view, a more telling detail.
 
 The design must fit THIS video. Match its subject, mood and audience: a calm travel film, a loud challenge, a recipe, a horror story and a finance explainer should look nothing alike. Choose the setting, light and colours from the video's own world, not a stock formula.
 
 What makes an idea strong: a moment just before or after something happens, a surprising scale or result, food or a place that looks irresistible, an object doing something it should not, a process caught halfway, or a person reacting to something we can see.
+When the story is about people, a person whose face shows a real, specific feeling about something we can also see usually beats objects alone.
 Overused, so only when nothing else fits: a shocked face with hands on the head, a person on a flat coloured background, someone staring at a phone.
 Never: a lone gadget on an empty background, tiny figures, abstract symbols or blocks as metaphors, people pointing at nothing.
 
@@ -46,7 +47,7 @@ Rules for each scene (instructions for an image generator, 2 or 3 sentences):
 - Packaging, clothes and signs are plain and unbranded. Never ask for words, numbers, logos, charts with figures or app screens. The words are added later.
 
 Rules for the words:
-- headline: 1 to 4 short words, concrete, spoken like a person. It must raise a question the video answers, and never lie. For "versus" and "moment" use 1 to 3 words.
+- headline: 1 to 4 short words, concrete, spoken like a person. It must raise a question the video answers, and never lie. For "versus", "moment" and "banner" use 1 to 3 words: fewer words are drawn bigger.
 - The headline must make sense on its own to someone who has not read the title: a full thought, not half a phrase.
 - These examples only show the style. Write your own words for this video.
 - Give the cause, the cost or the contradiction. Never just name a feeling or describe the picture.
@@ -145,7 +146,7 @@ export const POST = jsonRoute('analyze', 10, async ({ frames, context, avoid, us
   const result = useOpenAI()
     ? await callOpenAI(
         'chat/completions',
-        { ...request, model: OPENAI_MODEL, reasoning_effort: 'medium', max_completion_tokens: 8000 },
+        { ...request, model: OPENAI_MODEL, reasoning_effort: 'high', max_completion_tokens: 16000 },
         120_000,
       )
     : await runModel(MODEL, {
