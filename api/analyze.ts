@@ -38,10 +38,12 @@ Rules for each scene (instructions for an image generator, 2 or 3 sentences):
 - Never ask for words, numbers, logos, charts with figures or app screens. The words are added later.
 
 Rules for the words:
-- headline: 1 to 4 short words, concrete, spoken like a person. It must raise a question the video answers, and never lie. For "versus" use 1 or 2 words that sit between the panels, such as "WHY?", "SAME VIDEO", "$3 VS $300", "REALLY?".
+- headline: 1 to 4 short words, concrete, spoken like a person. It must raise a question the video answers, and never lie. For "versus" use 1 or 2 words that sit between the panels, that name the puzzle, such as "SAME OVEN?" or "ONE CHANGE".
+- The headline must make sense on its own to someone who has not read the title: a full thought, not half a phrase.
+- These examples only show the style. Write your own words for this video.
 - Give the cause, the cost or the contradiction. Never just name a feeling or describe the picture.
 - Banned: WOW, OMG, INSANE, SHOCKING, EPIC, AMAZING, SECRET, ULTIMATE, IT STOPS HERE, GAME CHANGER, YOU WON'T BELIEVE.
-- label (versus only): 1 to 3 words or a number that make the contrast concrete, such as "1,000 VIEWS" and "1M+ VIEWS", or "DAY 1" and "DAY 30". The left is the worse or earlier side, the right the better or later one. Use numbers only from the description or the frames.
+- label (versus only): 1 to 3 words or a number that make the contrast concrete, such as "DAY 1" and "DAY 30", or "$4" and "$400". The left is the worse or earlier side, the right the better or later one. Use numbers only from the description or the frames.
 - title: under 60 characters, natural and specific, adding something the headline does not say.
 ${avoid.length ? `- Already used, so find new angles: ${avoid.join(' | ')}\n` : ''}
 Finish with only this JSON, with 2 concepts:

@@ -182,13 +182,13 @@ function drawCentreWord(ctx: CanvasRenderingContext2D, result: ThumbnailResult) 
   const words = result.headline.toUpperCase().split(/\s+/).filter(Boolean).slice(0, 8);
   if (words.length === 0) return;
   const accent = ACCENTS[result.accent];
-  const { lines, size } = fitHeadline(ctx, words, 600, 250);
+  const { lines, size } = fitHeadline(ctx, words, 560, 215);
   ctx.save();
   ctx.font = font(size);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
   ctx.lineJoin = 'round';
-  ctx.translate(WIDTH / 2, HEIGHT * 0.72);
+  ctx.translate(WIDTH / 2, HEIGHT * 0.81);
   ctx.rotate(-4 * (Math.PI / 180));
   lines.forEach((line, row) => {
     const label = line.join(' ');
