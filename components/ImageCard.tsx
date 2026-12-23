@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Download, TrendingUp } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { ThumbnailResult } from '../types';
 
 interface ImageCardProps {
@@ -18,14 +18,10 @@ export const ImageCard: React.FC<ImageCardProps> = ({ result, index }) => {
     >
       <div className="relative aspect-video overflow-hidden">
         <img 
-          src={result.imageBase64} 
+          src={result.imageUrl} 
           alt={result.title} 
           className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-500"
         />
-        <div className="absolute top-3 right-3 bg-black/80 backdrop-blur-md px-3 py-1 rounded-full border border-white/10 flex items-center gap-2">
-          <TrendingUp className="w-3 h-3 text-green-500" />
-          <span className="text-xs font-bold text-white">{result.ctr}</span>
-        </div>
       </div>
 
       <div className="p-5 flex flex-col flex-grow">
@@ -34,7 +30,7 @@ export const ImageCard: React.FC<ImageCardProps> = ({ result, index }) => {
         </h3>
         
         <a 
-          href={result.imageBase64} 
+          href={result.imageUrl} 
           download={`thumbnail-${result.id}.jpg`}
           className="w-full mt-auto bg-neutral-900 hover:bg-[#FF0000] text-white py-3 rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2 group-download"
         >

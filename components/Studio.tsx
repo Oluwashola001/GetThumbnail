@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Upload, Image as ImageIcon, Zap, AlertCircle, ArrowLeft, CheckCircle, Loader2 } from 'lucide-react';
-import { fileToBase64, extractVideoFrames, generateThumbnails } from '../services/geminiService';
+import { imageFileToBase64, extractVideoFrames, generateThumbnails } from '../services/thumbnailService';
 import { ThumbnailResult } from '../types';
 import { ImageCard } from './ImageCard';
 
@@ -25,6 +25,18 @@ export const Studio: React.FC<StudioProps> = ({ onBack }) => {
     }
   };
 
+  const handleVideoDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    if (!file.type.startsWith('video/')) {
+      setError("That file is not a video.");
+      return;
+    }
+    setError(null);
+    setVideoFile(file);
+  };
+
   const handleRefImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       setRefImage(e.target.files[0]);
@@ -37,49 +49,21 @@ export const Studio: React.FC<StudioProps> = ({ onBack }) => {
       setError("Please upload a video file.");
       return;
     }
-    if (!process.env.API_KEY) {
-       setError("API_KEY is missing.");
-       return;
-    }
 
     setIsProcessing(true);
     setResults([]);
     setError(null);
 
     try {
-      let frames: string[] = [];
-      let refImageBase64: string | undefined = undefined;
-
-      // 1. Prepare Data
-      if (videoFile) {
-        try {
-            frames = await extractVideoFrames(videoFile, 3);
-        } catch (e) {
-            console.error("Frame extraction failed", e);
-            setError("Could not read video file. Ensure it is a valid format.");
-            setIsProcessing(false);
-            return;
-        }
-      }
-
-      if (refImage) {
-        refImageBase64 = await fileToBase64(refImage);
-      }
-
-      // 2. Call API
-      const thumbnails = await generateThumbnails({
-        videoFrames: frames,
-        refImage: refImageBase64,
-      });
+      const videoFrames = await extractVideoFrames(videoFile, 3);
+      const referenceImage = refImage ? await imageFileToBase64(refImage) : undefined;
+      const { thumbnails, warning } = await generateThumbnails({ videoFrames, referenceImage });
 
       setResults(thumbnails);
-      
-      if (thumbnails.length === 0) {
-        setError("Generation failed. Please try again.");
-      }
+      if (warning) setError(warning);
     } catch (err) {
       console.error(err);
-      setError("An error occurred during the process.");
+      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     } finally {
       setIsProcessing(false);
     }
@@ -111,6 +95,8 @@ export const Studio: React.FC<StudioProps> = ({ onBack }) => {
           <label className="text-xs font-semibold text-neutral-400 uppercase tracking-wider">Source Video</label>
           <div 
             onClick={() => fileInputRef.current?.click()}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={handleVideoDrop}
             className={`border-2 border-dashed rounded-xl p-6 flex flex-col items-center justify-center cursor-pointer transition-all
               ${videoFile 
                 ? 'border-green-500 bg-green-900/10' 
@@ -171,7 +157,7 @@ export const Studio: React.FC<StudioProps> = ({ onBack }) => {
         <div className="mt-auto pt-6 md:sticky md:bottom-6">
           {error && (
             <div className="mb-4 p-3 bg-red-900/20 border border-red-900/50 rounded-lg flex items-center gap-2 text-red-200 text-xs">
-              <AlertCircle className="w-4 h-4" />
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
               {error}
             </div>
           )}
