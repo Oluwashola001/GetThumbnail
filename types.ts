@@ -5,6 +5,12 @@ export type TextStyle = 'bold' | 'block' | 'clean';
 
 /** One thumbnail idea, written by the vision model after looking at the video. */
 export interface ThumbnailConcept {
+  /** One big picture, or two panels that show a contrast. */
+  layout: 'single' | 'versus';
+  /** Exactly two for "versus", empty for "single". */
+  panels: { scene: string; label: string }[];
+  /** False when the frames would only drag the picture down, such as slides or a talking head. */
+  useFrame: boolean;
   title: string;
   /** Up to 4 words drawn over the image in code. */
   headline: string;
@@ -12,7 +18,7 @@ export interface ThumbnailConcept {
   highlight: string;
   /** What the image model should paint. */
   scene: string;
-  look: 'photo' | 'animation' | 'game' | 'screen';
+  look: 'photo' | 'illustration' | 'animation' | 'game';
   /** Which side of the picture is kept clear for the headline. */
   side: Side;
   accent: Accent;
@@ -22,8 +28,10 @@ export interface ThumbnailConcept {
 
 export interface ThumbnailResult extends Pick<ThumbnailConcept, 'title' | 'headline' | 'highlight' | 'side' | 'accent'> {
   id: string;
-  /** The picture without any lettering, so text and watermark can change without using AI again. */
-  image: HTMLImageElement;
+  /** One picture, or two for a comparison. No lettering, so text can change without using AI again. */
+  images: HTMLImageElement[];
+  /** Labels above the two panels of a comparison. */
+  labels: string[];
   style: TextStyle;
 }
 

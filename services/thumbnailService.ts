@@ -176,22 +176,37 @@ export async function generateThumbnails(input: {
 
   const settled = await Promise.allSettled(
     concepts.map(async (concept, i): Promise<ThumbnailResult> => {
-      const { image } = await post<{ image: string }>('/api/image', {
-        scene: concept.scene,
-        look: concept.look,
-        side: concept.side,
-        frame: input.videoFrames[concept.frame],
-        referenceImage: input.referenceImage,
-      });
-      // The browser detects the real format; the declared type does not matter.
-      const picture = await loadImage(
-        `data:image/jpeg;base64,${image}`,
-        'The generated image was damaged. Please try again.',
+      const { layout, look, side, panels, title, headline, highlight, accent } = concept;
+      // Drawn and game looks copy the style of the frame, so they always need it.
+      const needsFrame = concept.useFrame || look === 'animation' || look === 'game';
+      const scenes = layout === 'versus' ? panels.map((panel) => panel.scene) : [concept.scene];
+      const images = await Promise.all(
+        scenes.map(async (scene) => {
+          const { image } = await post<{ image: string }>('/api/image', {
+            scene,
+            look,
+            layout,
+            side,
+            frame: needsFrame ? input.videoFrames[concept.frame] : undefined,
+            referenceImage: input.referenceImage,
+          });
+          // The browser detects the real format; the declared type does not matter.
+          return loadImage(`data:image/jpeg;base64,${image}`, 'The generated image was damaged. Please try again.');
+        }),
       );
       done += 1;
       showProgress();
-      const { title, headline, highlight, side, accent } = concept;
-      return { id: `${Date.now()}-${i + 1}`, image: picture, style: STYLES[(i + input.avoid.length) % STYLES.length], title, headline, highlight, side, accent };
+      return {
+        id: `${Date.now()}-${i + 1}`,
+        images,
+        labels: panels.map((panel) => panel.label),
+        style: layout === 'versus' ? 'bold' : STYLES[(i + input.avoid.length) % STYLES.length],
+        title,
+        headline,
+        highlight,
+        side,
+        accent,
+      };
     }),
   );
 

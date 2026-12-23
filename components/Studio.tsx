@@ -160,17 +160,20 @@ export const Studio: React.FC = () => {
 
             <label className="block">
               <span className="mb-2 mt-5 block text-sm font-semibold">
-                What’s it about? <span className="font-normal text-neutral-400">Optional, but gives much better hooks</span>
+                What’s your video about?
               </span>
               <textarea
                 value={about}
                 disabled={busy}
                 onChange={(e) => setAbout(e.target.value)}
-                maxLength={250}
-                rows={2}
-                placeholder="I tried living on $5 a day for a week"
+                maxLength={1200}
+                rows={6}
+                placeholder="Explain it in your own words: what happens, who it’s for, any key numbers or results, and what viewers will find out by the end."
                 className="field resize-none"
               />
+              <span className="mt-2 block text-sm text-neutral-400">
+                The AI can’t hear your video, so it plans your hooks from this. More detail means better thumbnails.
+              </span>
             </label>
 
             <FilePicker

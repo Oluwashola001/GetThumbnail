@@ -123,6 +123,97 @@ function drawHeadline(ctx: CanvasRenderingContext2D, result: ThumbnailResult, bo
   ctx.restore();
 }
 
+const PANEL_TOP = 62;
+const PANEL_MARGIN = 26;
+
+/** Fills a rectangle with the picture, cropping what does not fit. */
+function drawCover(ctx: CanvasRenderingContext2D, image: HTMLImageElement, x: number, y: number, w: number, h: number) {
+  const scale = Math.max(w / image.naturalWidth, h / image.naturalHeight);
+  const sw = w / scale;
+  const sh = h / scale;
+  ctx.drawImage(image, (image.naturalWidth - sw) / 2, (image.naturalHeight - sh) / 2, sw, sh, x, y, w, h);
+}
+
+/** Two framed pictures side by side, the worse one labelled in red and the better one in green. */
+function drawPanels(ctx: CanvasRenderingContext2D, result: ThumbnailResult) {
+  ctx.fillStyle = '#F3F4F6';
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  const width = (WIDTH - PANEL_MARGIN * 3) / 2;
+  const height = HEIGHT - PANEL_TOP - PANEL_MARGIN;
+
+  result.images.forEach((image, i) => {
+    const x = PANEL_MARGIN + i * (width + PANEL_MARGIN);
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x, PANEL_TOP, width, height, 28);
+    ctx.clip();
+    drawCover(ctx, image, x, PANEL_TOP, width, height);
+    ctx.restore();
+    ctx.beginPath();
+    ctx.roundRect(x, PANEL_TOP, width, height, 28);
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = '#111111';
+    ctx.stroke();
+
+    const label = result.labels[i]?.trim().toUpperCase();
+    if (!label) return;
+    ctx.font = font(100);
+    const size = Math.min(88, ((width - 100) / ctx.measureText(label).width) * 100);
+    ctx.font = font(size);
+    const badgeWidth = ctx.measureText(label).width + 56;
+    const badgeX = x + (width - badgeWidth) / 2;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.45)';
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 6;
+    ctx.fillStyle = i === 0 ? '#F01E1E' : '#1FD655';
+    ctx.beginPath();
+    ctx.roundRect(badgeX, 14, badgeWidth, 108, 20);
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = i === 0 ? '#FFFFFF' : '#000000';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(label, badgeX + 28, 68 + size * 0.36);
+  });
+}
+
+/** The headline of a comparison: big, tilted, across the gap and below the faces. */
+function drawCentreWord(ctx: CanvasRenderingContext2D, result: ThumbnailResult) {
+  const words = result.headline.toUpperCase().split(/\s+/).filter(Boolean).slice(0, 8);
+  if (words.length === 0) return;
+  const accent = ACCENTS[result.accent];
+  const { lines, size } = fitHeadline(ctx, words, 600, 250);
+  ctx.save();
+  ctx.font = font(size);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.lineJoin = 'round';
+  ctx.translate(WIDTH / 2, HEIGHT * 0.72);
+  ctx.rotate(-4 * (Math.PI / 180));
+  lines.forEach((line, row) => {
+    const label = line.join(' ');
+    const y = (row - (lines.length - 1) / 2) * size * LINE_HEIGHT + size * 0.36;
+    if (result.style === 'block') {
+      const width = ctx.measureText(label).width + size * 0.3;
+      ctx.fillStyle = accent.fill;
+      ctx.fillRect(-width / 2, y - size * 0.86, width, size * LINE_HEIGHT + 1);
+      ctx.fillStyle = accent.on;
+    } else {
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.6)';
+      ctx.shadowBlur = size * 0.12;
+      ctx.shadowOffsetY = size * 0.05;
+      ctx.lineWidth = size * (result.style === 'bold' ? 0.22 : 0.1);
+      ctx.strokeStyle = '#000000';
+      ctx.strokeText(label, 0, y);
+      ctx.restore();
+      ctx.fillStyle = accent.fill;
+    }
+    ctx.fillText(label, 0, y);
+  });
+  ctx.restore();
+}
+
 /** Size of the watermark as drawn, or null when there is nothing to draw. */
 function measureWatermark(ctx: CanvasRenderingContext2D, watermark: Watermark, logo: HTMLImageElement | null) {
   if (!watermark.enabled) return null;
@@ -146,13 +237,12 @@ export function drawThumbnail(
   canvas.height = HEIGHT;
   const ctx = canvas.getContext('2d')!;
 
-  const { image } = result;
-  const scale = Math.max(WIDTH / image.naturalWidth, HEIGHT / image.naturalHeight);
-  const w = image.naturalWidth * scale;
-  const h = image.naturalHeight * scale;
-  ctx.drawImage(image, (WIDTH - w) / 2, (HEIGHT - h) / 2, w, h);
+  const versus = result.images.length === 2;
+  if (versus) drawPanels(ctx, result);
+  else drawCover(ctx, result.images[0], 0, 0, WIDTH, HEIGHT);
 
-  if (result.headline.trim()) {
+  // Outlined and boxed words stand out by themselves; only plain ones need help.
+  if (!versus && result.style === 'clean' && result.headline.trim()) {
     const right = result.side === 'right';
     const shade = ctx.createLinearGradient(right ? WIDTH : 0, 0, right ? WIDTH * 0.35 : WIDTH * 0.65, 0);
     shade.addColorStop(0, 'rgba(0,0,0,0.7)');
@@ -172,11 +262,15 @@ export function drawThumbnail(
     if (markRow === 'bottom') bottomInset = markBottomInset + mark.height + 28;
     else topInset = 36 + mark.height + 28;
   }
-  drawHeadline(ctx, result, bottomInset, topInset);
+  if (versus) {
+    drawCentreWord(ctx, result);
+  } else {
+    drawHeadline(ctx, result, bottomInset, topInset);
+  }
 
   if (mark) {
     const x = markSide === 'right' ? WIDTH - 40 - mark.width : 40;
-    const y = markRow === 'bottom' ? HEIGHT - markBottomInset - mark.height : 36;
+    const y = markRow === 'bottom' ? HEIGHT - markBottomInset - mark.height : versus ? PANEL_TOP + 72 : 36;
     ctx.save();
     ctx.globalAlpha = watermark.opacity / 100;
     if (logo) {

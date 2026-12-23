@@ -21,11 +21,13 @@ export const ImageCard: React.FC<ImageCardProps> = ({ result, index, watermark, 
   const [headline, setHeadline] = useState(result.headline);
   const [style, setStyle] = useState(result.style);
   const [side, setSide] = useState(result.side);
+  const [labels, setLabels] = useState(result.labels);
+  const versus = result.images.length === 2;
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    drawThumbnail(canvasRef.current!, { ...result, headline, style, side }, watermark, logo);
-  }, [result, headline, style, side, watermark, logo]);
+    drawThumbnail(canvasRef.current!, { ...result, headline, style, side, labels }, watermark, logo);
+  }, [result, headline, style, side, labels, watermark, logo]);
 
   const download = async () => {
     const url = URL.createObjectURL(await toJpeg(canvasRef.current!));
@@ -51,6 +53,21 @@ export const ImageCard: React.FC<ImageCardProps> = ({ result, index, watermark, 
       <canvas ref={canvasRef} role="img" aria-label={`Thumbnail: ${headline || result.title}`} className="block aspect-video w-full" />
       <div className="space-y-4 p-5">
         <h3 className="text-lg font-bold leading-snug">{result.title}</h3>
+        {versus && (
+          <div className="grid grid-cols-2 gap-3">
+            {labels.map((label, i) => (
+              <input
+                key={i}
+                value={label}
+                onChange={(e) => setLabels(labels.map((old, j) => (j === i ? e.target.value : old)))}
+                maxLength={24}
+                aria-label={i === 0 ? 'Left label' : 'Right label'}
+                placeholder="No label"
+                className={`field font-semibold uppercase ${i === 0 ? 'border-red-700' : 'border-green-700'}`}
+              />
+            ))}
+          </div>
+        )}
         <div className="flex flex-wrap gap-3">
           <input
             value={headline}
@@ -72,9 +89,11 @@ export const ImageCard: React.FC<ImageCardProps> = ({ result, index, watermark, 
           <button onClick={download} className="btn btn-primary px-4 py-2.5 text-sm">
             <Download className="size-4" aria-hidden="true" /> Download
           </button>
-          <button onClick={() => setSide(side === 'left' ? 'right' : 'left')} className="btn btn-quiet px-4 py-2.5 text-sm">
-            <ArrowLeftRight className="size-4" aria-hidden="true" /> Move text {side === 'left' ? 'right' : 'left'}
-          </button>
+          {!versus && (
+            <button onClick={() => setSide(side === 'left' ? 'right' : 'left')} className="btn btn-quiet px-4 py-2.5 text-sm">
+              <ArrowLeftRight className="size-4" aria-hidden="true" /> Move text {side === 'left' ? 'right' : 'left'}
+            </button>
+          )}
           <button onClick={copyTitle} className="btn btn-quiet px-4 py-2.5 text-sm">
             {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
             {copied ? 'Copied' : 'Copy title'}
