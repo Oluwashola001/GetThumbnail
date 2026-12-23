@@ -9,14 +9,31 @@ export class PublicError extends Error {
   }
 }
 
-/** Runs a Workers AI model and returns its `result`. FormData is sent as multipart, anything else as JSON. */
-export async function runModel(model: string, input: FormData | object): Promise<any> {
-  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-  const token = process.env.CLOUDFLARE_API_TOKEN;
-  if (!accountId || !token) {
-    console.error('CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN is not set');
+/** Reads a setting, forgiving stray spaces, quotes or a pasted "NAME=" / "Bearer " prefix. */
+function readSetting(name: string, format: RegExp): string {
+  const value = (process.env[name] ?? '')
+    .replace(/[\s\u200B-\u200D\uFEFF]+/g, ' ')
+    .trim()
+    .replace(new RegExp(`^${name}\\s*=\\s*`), '')
+    .replace(/^["']|["']$/g, '')
+    .replace(/^Bearer /i, '')
+    .trim();
+  if (!value) {
+    console.error(`${name} is not set`);
     throw new PublicError(503, 'Image generation is not set up yet. Please try again later.');
   }
+  if (!format.test(value)) {
+    // Describe the problem without ever printing the value.
+    console.error(`${name} has an unexpected format (${value.length} characters)`);
+    throw new PublicError(503, `Image generation is not set up correctly: ${name} is not in the expected format.`);
+  }
+  return value;
+}
+
+/** Runs a Workers AI model and returns its `result`. FormData is sent as multipart, anything else as JSON. */
+export async function runModel(model: string, input: FormData | object): Promise<any> {
+  const accountId = readSetting('CLOUDFLARE_ACCOUNT_ID', /^[0-9a-f]{32}$/i);
+  const token = readSetting('CLOUDFLARE_API_TOKEN', /^[\w-]{20,}$/);
 
   const isForm = input instanceof FormData;
   const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`, {
@@ -46,7 +63,7 @@ export async function runModel(model: string, input: FormData | object): Promise
       throw new PublicError(429, 'The image service is busy. Please wait a minute and try again.');
     }
     if (response.status === 401 || response.status === 403) {
-      throw new PublicError(503, 'Image generation is not set up correctly. Please try again later.');
+      throw new PublicError(503, 'Image generation is not set up correctly: Cloudflare rejected the API token or account ID.');
     }
     throw new PublicError(502, 'The image service returned an error. Please try again.');
   }
