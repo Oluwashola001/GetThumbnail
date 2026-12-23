@@ -7,7 +7,7 @@ import {
   imageFileToBase64,
   loadImage,
 } from '../services/thumbnailService';
-import type { ThumbnailResult, Watermark } from '../types';
+import type { Layout, ThumbnailResult, Watermark } from '../types';
 import { FilePicker } from './FilePicker';
 import { ImageCard } from './ImageCard';
 import { Logo } from './Logo';
@@ -35,7 +35,11 @@ export const Studio: React.FC = () => {
   const [status, setStatus] = useState<string | null>(null);
   const [results, setResults] = useState<ThumbnailResult[]>([]);
   /** Which video the headlines below were made for, so "make two more" avoids repeats. */
-  const [history, setHistory] = useState<{ video: File | string | null; headlines: string[] }>({ video: null, headlines: [] });
+  const [history, setHistory] = useState<{ video: File | string | null; headlines: string[]; layouts: Layout[] }>({
+    video: null,
+    headlines: [],
+    layouts: [],
+  });
   const [error, setError] = useState<string | null>(null);
   const resultsRef = useRef<HTMLElement>(null);
   const busy = status !== null;
@@ -81,16 +85,22 @@ export const Studio: React.FC = () => {
           ? await getYouTubeVideo(currentVideo)
           : { frames: await extractVideoFrames(currentVideo), title: '' };
       const context = [about.trim(), title && `Current YouTube title: ${title}`].filter(Boolean).join('. ');
-      const avoid = history.video === currentVideo ? history.headlines : [];
+      const sameVideo = history.video === currentVideo;
+      const avoid = sameVideo ? history.headlines : [];
       const { thumbnails, warning } = await generateThumbnails({
         videoFrames: frames,
         context,
         avoid,
+        usedLayouts: sameVideo ? history.layouts : [],
         referenceImage: photo ? await imageFileToBase64(photo) : undefined,
         onStatus: setStatus,
       });
       setResults(thumbnails);
-      setHistory({ video: currentVideo, headlines: [...avoid, ...thumbnails.map((t) => t.headline)] });
+      setHistory({
+        video: currentVideo,
+        headlines: [...avoid, ...thumbnails.map((t) => t.headline)],
+        layouts: thumbnails.map((t) => t.layout),
+      });
       if (warning) setError(warning);
     } catch (err) {
       console.error(err);

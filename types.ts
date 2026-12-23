@@ -3,11 +3,17 @@ export type Accent = 'yellow' | 'red' | 'green' | 'cyan';
 /** How the headline is drawn: outlined, on solid blocks, or plain with a soft shadow. */
 export type TextStyle = 'bold' | 'block' | 'clean';
 
+/**
+ * side: headline beside the subject. banner: headline across the bottom. poster: headline across the top.
+ * moment: full cinematic picture with small words in a corner. versus: two labelled panels.
+ */
+export type Layout = 'side' | 'banner' | 'poster' | 'moment' | 'versus';
+
 /** One thumbnail idea, written by the vision model after looking at the video. */
 export interface ThumbnailConcept {
-  /** One big picture, or two panels that show a contrast. */
-  layout: 'single' | 'versus';
-  /** Exactly two for "versus", empty for "single". */
+  layout: Layout;
+  lettering: TextStyle;
+  /** Exactly two for "versus", empty otherwise. */
   panels: { scene: string; label: string }[];
   /** False when the frames would only drag the picture down, such as slides or a talking head. */
   useFrame: boolean;
@@ -26,7 +32,7 @@ export interface ThumbnailConcept {
   frame: number;
 }
 
-export interface ThumbnailResult extends Pick<ThumbnailConcept, 'title' | 'headline' | 'highlight' | 'side' | 'accent'> {
+export interface ThumbnailResult extends Pick<ThumbnailConcept, 'title' | 'headline' | 'highlight' | 'side' | 'accent' | 'layout'> {
   id: string;
   /** One picture, or two for a comparison. No lettering, so text can change without using AI again. */
   images: HTMLImageElement[];

@@ -4,9 +4,13 @@ export const WIDTH = 1280;
 export const HEIGHT = 720;
 
 const MARGIN = 56;
-/** The headline gets a little over half the width; the subject keeps the rest. */
-const TEXT_WIDTH = WIDTH * 0.52;
-const TEXT_HEIGHT = HEIGHT * 0.66;
+/** The most room a headline may take in each layout; the picture keeps the rest. */
+const TEXT_ROOM = {
+  side: { width: WIDTH * 0.52, height: HEIGHT * 0.66 },
+  banner: { width: WIDTH - MARGIN * 2, height: HEIGHT * 0.24 },
+  poster: { width: WIDTH - MARGIN * 2, height: HEIGHT * 0.3 },
+  moment: { width: WIDTH * 0.42, height: HEIGHT * 0.26 },
+};
 const MAX_SIZE = 230;
 const LINE_HEIGHT = 0.98;
 /** YouTube covers the bottom right corner with the video length. */
@@ -43,6 +47,9 @@ function fitHeadline(ctx: CanvasRenderingContext2D, words: string[], maxWidth: n
 const plain = (word: string) => word.toUpperCase().replace(/[^\p{L}\p{N}$€£%]/gu, '');
 
 function drawHeadline(ctx: CanvasRenderingContext2D, result: ThumbnailResult, bottomInset: number, topInset: number) {
+  if (result.layout === 'versus') return;
+  const room = TEXT_ROOM[result.layout];
+  const centred = result.layout === 'banner' || result.layout === 'poster';
   const words = result.headline.toUpperCase().split(/\s+/).filter(Boolean).slice(0, 8);
   if (words.length === 0) return;
   const wanted = result.highlight.split(/\s+/).map(plain).filter(Boolean);
@@ -56,8 +63,8 @@ function drawHeadline(ctx: CanvasRenderingContext2D, result: ThumbnailResult, bo
   const { lines, size } = fitHeadline(
     ctx,
     words,
-    TEXT_WIDTH / (1 + padding),
-    Math.min(TEXT_HEIGHT, HEIGHT - topInset - bottomInset) / (1 + padding),
+    room.width / (1 + padding),
+    Math.min(room.height, HEIGHT - topInset - bottomInset) / (1 + padding),
   );
 
   ctx.save();
@@ -69,21 +76,25 @@ function drawHeadline(ctx: CanvasRenderingContext2D, result: ThumbnailResult, bo
   const space = ctx.measureText(' ').width;
   const lineWidths = lines.map((line) => ctx.measureText(line.join(' ')).width);
   const blockWidth = Math.max(...lineWidths) + pad * 2;
-  const left = right ? WIDTH - MARGIN - blockWidth : MARGIN;
-  const lastBaseline = HEIGHT - bottomInset - pad - size * 0.04;
+  const left = centred ? (WIDTH - blockWidth) / 2 : right ? WIDTH - MARGIN - blockWidth : MARGIN;
+  const lastBaseline =
+    result.layout === 'poster'
+      ? topInset + pad + size * 0.76 + (lines.length - 1) * lineGap
+      : HEIGHT - bottomInset - pad - size * 0.04;
 
   if (result.style === 'block') {
     // A slight tilt around the block's own centre.
     const cx = left + blockWidth / 2;
     const cy = lastBaseline - (lines.length * lineGap) / 2;
     ctx.translate(cx, cy);
-    ctx.rotate((right ? 2 : -2) * (Math.PI / 180));
+    ctx.rotate((centred ? -1 : right ? 2 : -2) * (Math.PI / 180));
     ctx.translate(-cx, -cy);
   }
 
   let index = 0;
   lines.forEach((line, row) => {
     const baseline = lastBaseline - (lines.length - 1 - row) * lineGap;
+    const lineLeft = centred ? left + (blockWidth - pad * 2 - lineWidths[row]) / 2 : left;
     const lineHighlighted = line.some((_, i) => highlighted[index + i]);
 
     if (result.style === 'block') {
@@ -92,11 +103,11 @@ function drawHeadline(ctx: CanvasRenderingContext2D, result: ThumbnailResult, bo
       ctx.shadowBlur = 18;
       ctx.shadowOffsetY = 8;
       ctx.fillStyle = lineHighlighted ? accent.fill : '#FFFFFF';
-      ctx.fillRect(left, baseline - size * 0.76 - pad, lineWidths[row] + pad * 2, size * 0.8 + pad * 2);
+      ctx.fillRect(lineLeft, baseline - size * 0.76 - pad, lineWidths[row] + pad * 2, size * 0.8 + pad * 2);
       ctx.restore();
     }
 
-    let x = left + pad;
+    let x = lineLeft + pad;
     line.forEach((word) => {
       if (result.style === 'block') {
         ctx.fillStyle = lineHighlighted ? accent.on : '#000000';
@@ -237,14 +248,19 @@ export function drawThumbnail(
   canvas.height = HEIGHT;
   const ctx = canvas.getContext('2d')!;
 
-  const versus = result.images.length === 2;
+  const versus = result.layout === 'versus';
   if (versus) drawPanels(ctx, result);
   else drawCover(ctx, result.images[0], 0, 0, WIDTH, HEIGHT);
 
   // Outlined and boxed words stand out by themselves; only plain ones need help.
   if (!versus && result.style === 'clean' && result.headline.trim()) {
     const right = result.side === 'right';
-    const shade = ctx.createLinearGradient(right ? WIDTH : 0, 0, right ? WIDTH * 0.35 : WIDTH * 0.65, 0);
+    const shade = {
+      side: () => ctx.createLinearGradient(right ? WIDTH : 0, 0, right ? WIDTH * 0.35 : WIDTH * 0.65, 0),
+      banner: () => ctx.createLinearGradient(0, HEIGHT, 0, HEIGHT * 0.5),
+      poster: () => ctx.createLinearGradient(0, 0, 0, HEIGHT * 0.5),
+      moment: () => ctx.createRadialGradient(right ? WIDTH : 0, HEIGHT, 0, right ? WIDTH : 0, HEIGHT, WIDTH * 0.6),
+    }[result.layout as keyof typeof TEXT_ROOM]();
     shade.addColorStop(0, 'rgba(0,0,0,0.7)');
     shade.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = shade;
@@ -256,9 +272,10 @@ export function drawThumbnail(
   const markBottomInset = markSide === 'right' ? TIMESTAMP_HEIGHT + 16 : 36;
 
   // Keep the headline clear of the timestamp and of a watermark on the same side.
-  let bottomInset = result.side === 'right' ? TIMESTAMP_HEIGHT + 28 : MARGIN;
+  const fullWidth = result.layout === 'banner' || result.layout === 'poster';
+  let bottomInset = result.side === 'right' || result.layout === 'banner' ? TIMESTAMP_HEIGHT + 12 : MARGIN;
   let topInset = MARGIN;
-  if (mark && markSide === result.side) {
+  if (mark && (fullWidth || markSide === result.side)) {
     if (markRow === 'bottom') bottomInset = markBottomInset + mark.height + 28;
     else topInset = 36 + mark.height + 28;
   }

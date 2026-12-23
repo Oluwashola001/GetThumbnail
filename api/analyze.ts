@@ -4,9 +4,11 @@ const MODEL = process.env.CLOUDFLARE_VISION_MODEL || '@cf/google/gemma-4-26b-a4b
 const MAX_FRAMES = 6;
 
 const LOOKS = ['photo', 'illustration', 'animation', 'game'];
+const LAYOUTS = ['side', 'banner', 'poster', 'moment', 'versus'];
+const LETTERING = ['bold', 'block', 'clean'];
 const ACCENTS = ['yellow', 'red', 'green', 'cyan'];
 
-function buildPrompt(frameCount: number, context: string, avoid: string[]) {
+function buildPrompt(frameCount: number, context: string, avoid: string[], usedLayouts: string[]) {
   return `You are the thumbnail strategist behind some of the most clicked videos on YouTube. The ${frameCount} images are frames from ONE video, in order, numbered 1 to ${frameCount}.
 
 ${
@@ -20,25 +22,29 @@ Think it through in this order, and write your thinking in the first fields of t
 2. Who is this for, and what do they already want, fear or believe about it?
 3. What is the most surprising, costly or contradictory thing here? That tension is the hook.
 4. How could that tension be SHOWN, so a stranger gets it in half a second with the words covered up? Come up with at least 5 visual ideas, then throw away the obvious ones and any that only illustrate the topic.
-5. Keep the 2 strongest ideas. They must differ in both angle and picture.
+5. Keep the 2 strongest ideas. They must look like they came from two different designers: different angle, subject, setting, colours and layout.
 
-What makes an idea strong:
-- Contrast (before and after, cheap and expensive, failing and winning, expected and real), a moment just before or after something happens, an impossible-looking result, or a person reacting to the thing itself.
-- A face with a clear emotion beats an object. An object doing something beats an object sitting there.
-- Weak, never use: a lone phone, laptop or gadget, tiny figures, abstract symbols, arrows or blocks as metaphors, empty rooms, people pointing at nothing.
+The design must fit THIS video. Match its subject, mood and audience: a calm travel film, a loud challenge, a recipe, a horror story and a finance explainer should look nothing alike. Choose the setting, light and colours from the video's own world, not a stock formula.
 
-Choose a layout for each idea:
-- "versus": two panels side by side with a short label over each. Use it for at least one idea whenever the video compares, tests, ranks, explains why something works or fails, or has a before and after. Show the SAME character or object in both panels so the difference is obvious at once.
-- "single": one picture with the headline beside the subject.
+What makes an idea strong: a moment just before or after something happens, a surprising scale or result, food or a place that looks irresistible, an object doing something it should not, a process caught halfway, or a person reacting to something we can see.
+Overused, so only when nothing else fits: a shocked face with hands on the head, a person on a flat coloured background, someone staring at a phone.
+Never: a lone gadget on an empty background, tiny figures, abstract symbols or blocks as metaphors, people pointing at nothing.
 
+Layouts. Use two DIFFERENT ones, each because it suits the idea:
+- "side": subject on one half, headline on the other. Good for one person or object with a clear statement.
+- "banner": subject fills the frame, headline in one strong strip along the bottom. Good for food, products, action and results.
+- "poster": big headline across the top, subject below it. Good for stories, challenges, lists and bold claims.
+- "moment": a full cinematic picture that does the talking, with 1 to 3 small words in a corner. Good for travel, nature, drama, documentaries and beautiful or shocking scenes.
+- "versus": two labelled panels. ONLY when the video itself is a comparison, test between options or before and after, and never for more than one of the two ideas. Do not turn an ordinary video into a comparison.
+${usedLayouts.length ? `Already used for this video, so prefer others: ${usedLayouts.join(', ')}.\n` : ''}
 Rules for each scene (instructions for an image generator, 2 or 3 sentences):
-- Describe only what can be seen: subject, exact facial expression, pose, what they hold, clothing, setting, and a named vivid background colour. Bright and bold, never grey, white or empty.
-- One dominant subject, close up, head and hands large.
-- Real footage of a person, place or event: stay true to it and do not invent people. An explainer, tutorial, commentary or screen recording: create a relatable character living the problem or the result.
+- Describe only what can be seen: subject, action, expression if there is a face, clothing, setting, light and main colours. It must read in half a second at the size of a stamp.
+- One dominant subject, large in the frame. Rich colour and real depth, never grey or empty.
+- Real footage of a person, place or event: stay true to it and do not invent people. For explainers and commentary, show the subject matter itself in a striking, physical way, or a character living it.
 - Packaging, clothes and signs are plain and unbranded. Never ask for words, numbers, logos, charts with figures or app screens. The words are added later.
 
 Rules for the words:
-- headline: 1 to 4 short words, concrete, spoken like a person. It must raise a question the video answers, and never lie. For "versus" use 1 or 2 words that sit between the panels, that name the puzzle, such as "SAME OVEN?" or "ONE CHANGE".
+- headline: 1 to 4 short words, concrete, spoken like a person. It must raise a question the video answers, and never lie. For "versus" and "moment" use 1 to 3 words.
 - The headline must make sense on its own to someone who has not read the title: a full thought, not half a phrase.
 - These examples only show the style. Write your own words for this video.
 - Give the cause, the cost or the contradiction. Never just name a feeling or describe the picture.
@@ -47,14 +53,15 @@ Rules for the words:
 - title: under 60 characters, natural and specific, adding something the headline does not say.
 ${avoid.length ? `- Already used, so find new angles: ${avoid.join(' | ')}\n` : ''}
 Finish with only this JSON, with 2 concepts:
-{"promise":"","audience":"","tension":"","ideas":["","","","",""],"concepts":[{"layout":"single","look":"photo","scene":"","panels":[],"headline":"","highlight":"","title":"","side":"left","accent":"yellow","frame":1,"useFrame":true},{"layout":"versus","look":"illustration","scene":"","panels":[{"scene":"","label":""},{"scene":"","label":""}],"headline":"","highlight":"","title":"","side":"left","accent":"yellow","frame":1,"useFrame":false}]}
+{"promise":"","audience":"","tension":"","ideas":["","","","",""],"concepts":[{"layout":"","why":"","look":"","lettering":"","scene":"","panels":[],"headline":"","highlight":"","title":"","side":"","accent":"","frame":1,"useFrame":true}]}
 - promise, audience and tension: one short sentence each, answering 1, 2 and 3. ideas: 5 visual ideas of at most 15 words each, answering 4. concepts: your 2 strongest, fully worked out.
-- layout, look and side are examples: choose what suits each idea.
-- scene: for "single" only. panels: exactly 2 for "versus", each with a complete scene that repeats the full description of the character.
-- look: photo for real people, places and food; illustration for bold cartoon characters, often best for explainers; animation or game only if the video itself is one.
+- layout: ${LAYOUTS.join(', ')}. why: at most 10 words on why it fits this video.
+- scene: always filled in, except for "versus". panels: [] except for "versus", where it is exactly 2 of {"scene":"","label":""}, each scene repeating the full description of the same subject.
+- look: photo for real people, places, food and objects; illustration for playful or abstract topics that suit a cartoon; animation or game only if the video itself is one.
+- lettering: bold (thick outline, energetic), block (words on solid boxes, punchy facts) or clean (plain white, calm, cinematic or premium). Use what fits the mood, different for each idea if you can.
 - useFrame: true when the chosen frame shows the real subject and should guide the picture. false for slides, screen recordings, text or a plain talking head.
 - highlight: the strongest word of the headline.
-- side: where the headline goes in a "single" picture. The subject goes on the other side.
+- side: left or right, where the headline goes for "side" and "moment".
 - accent: ${ACCENTS.join(', ')}. Pick the one that stands out from the background.`;
 }
 
@@ -81,7 +88,7 @@ export function parseConcepts(raw: unknown, frameCount: number, context = '') {
     }
   }
   const list: any[] = Array.isArray(data?.concepts) ? data.concepts : [];
-  return list
+  const concepts = list
     .map((c, i) => {
       const frame = Number(c?.frame) - 1;
       const panels = (c?.layout === 'versus' && Array.isArray(c.panels) ? c.panels : [])
@@ -96,9 +103,10 @@ export function parseConcepts(raw: unknown, frameCount: number, context = '') {
         title: text(c?.title, 100),
         headline: text(c?.headline, 40),
         highlight: text(c?.highlight, 40),
-        layout: panels.length === 2 ? 'versus' : 'single',
+        layout: panels.length === 2 ? 'versus' : oneOf(c?.layout === 'versus' ? '' : c?.layout, LAYOUTS, 'side'),
+        lettering: oneOf(c?.lettering, LETTERING, 'bold'),
         panels: panels.length === 2 ? panels : [],
-        scene: text(c?.scene, 900),
+        scene: text(c?.scene, 900) || (panels.length === 1 ? panels[0].scene : ''),
         useFrame: c?.useFrame !== false,
         look: oneOf(c?.look, LOOKS, 'photo'),
         side: oneOf(c?.side, ['left', 'right'], 'left'),
@@ -108,21 +116,32 @@ export function parseConcepts(raw: unknown, frameCount: number, context = '') {
     })
     .filter((c) => c.title && c.headline && (c.scene || c.panels.length))
     .slice(0, 2);
+
+  // Variety is a promise, not a hope: two thumbnails from one run never share a layout.
+  const [first, second] = concepts;
+  if (second && first.layout === second.layout) {
+    second.scene ||= second.panels[1].scene;
+    second.panels = [];
+    second.layout = first.layout === 'poster' ? 'banner' : 'poster';
+  }
+  return concepts;
 }
 
 /** One call that looks at the video frames and plans both thumbnails. */
-export const POST = jsonRoute('analyze', 10, async ({ frames, context, avoid }) => {
+export const POST = jsonRoute('analyze', 10, async ({ frames, context, avoid, usedLayouts }) => {
   if (!Array.isArray(frames) || frames.length < 1 || frames.length > MAX_FRAMES || !frames.every(isImageData)) {
     throw new PublicError(400, 'Invalid video frames.');
   }
   const used = (Array.isArray(avoid) ? avoid : []).map((h) => text(h, 40)).filter(Boolean).slice(-12);
+
+  const layoutsSoFar = LAYOUTS.filter((layout) => Array.isArray(usedLayouts) && usedLayouts.includes(layout));
 
   const result = await runModel(MODEL, {
     messages: [
       {
         role: 'user',
         content: [
-          { type: 'text', text: buildPrompt(frames.length, text(context, 1500), used) },
+          { type: 'text', text: buildPrompt(frames.length, text(context, 1500), used, layoutsSoFar) },
           ...frames.map((frame) => ({ type: 'image_url', image_url: { url: `data:image/jpeg;base64,${frame}` } })),
         ],
       },

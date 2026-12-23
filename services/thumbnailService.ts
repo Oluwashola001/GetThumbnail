@@ -1,4 +1,4 @@
-import type { TextStyle, ThumbnailConcept, ThumbnailResult } from '../types';
+import type { Layout, ThumbnailConcept, ThumbnailResult } from '../types';
 import { loadHeadlineFont } from './compose';
 
 /** Images sent to the models are shrunk to this, which keeps uploads and usage small. */
@@ -148,8 +148,6 @@ export async function logoToDataUrl(file: File): Promise<string> {
   }
 }
 
-const STYLES: TextStyle[] = ['bold', 'block', 'clean'];
-
 /** One analysis call, then one image call per concept. Keeps whatever succeeds. */
 export async function generateThumbnails(input: {
   videoFrames: string[];
@@ -157,6 +155,7 @@ export async function generateThumbnails(input: {
   context: string;
   /** Headlines already shown for this video, so a second run brings new ideas. */
   avoid: string[];
+  usedLayouts: Layout[];
   referenceImage?: string;
   onStatus: (status: string) => void;
 }): Promise<{ thumbnails: ThumbnailResult[]; warning?: string }> {
@@ -166,6 +165,7 @@ export async function generateThumbnails(input: {
       frames: input.videoFrames,
       context: input.context,
       avoid: input.avoid,
+      usedLayouts: input.usedLayouts,
     }),
     loadHeadlineFont(),
   ]);
@@ -204,7 +204,8 @@ export async function generateThumbnails(input: {
         id: `${Date.now()}-${i + 1}`,
         images,
         labels: panels.map((panel) => panel.label),
-        style: layout === 'versus' ? 'bold' : STYLES[(i + input.avoid.length) % STYLES.length],
+        layout,
+        style: concept.lettering,
         title,
         headline,
         highlight,

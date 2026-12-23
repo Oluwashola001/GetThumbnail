@@ -22,12 +22,20 @@ export const ImageCard: React.FC<ImageCardProps> = ({ result, index, watermark, 
   const [style, setStyle] = useState(result.style);
   const [side, setSide] = useState(result.side);
   const [labels, setLabels] = useState(result.labels);
-  const versus = result.images.length === 2;
+  const [layout, setLayout] = useState(result.layout);
+  const versus = layout === 'versus';
+  const fullWidth = layout === 'banner' || layout === 'poster';
+  const nextPlace = fullWidth ? (layout === 'banner' ? 'to top' : 'to bottom') : side === 'left' ? 'right' : 'left';
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    drawThumbnail(canvasRef.current!, { ...result, headline, style, side, labels }, watermark, logo);
-  }, [result, headline, style, side, labels, watermark, logo]);
+    drawThumbnail(canvasRef.current!, { ...result, headline, style, side, labels, layout }, watermark, logo);
+  }, [result, headline, style, side, labels, layout, watermark, logo]);
+
+  const moveText = () => {
+    if (fullWidth) setLayout(layout === 'banner' ? 'poster' : 'banner');
+    else setSide(side === 'left' ? 'right' : 'left');
+  };
 
   const download = async () => {
     const url = URL.createObjectURL(await toJpeg(canvasRef.current!));
@@ -90,8 +98,8 @@ export const ImageCard: React.FC<ImageCardProps> = ({ result, index, watermark, 
             <Download className="size-4" aria-hidden="true" /> Download
           </button>
           {!versus && (
-            <button onClick={() => setSide(side === 'left' ? 'right' : 'left')} className="btn btn-quiet px-4 py-2.5 text-sm">
-              <ArrowLeftRight className="size-4" aria-hidden="true" /> Move text {side === 'left' ? 'right' : 'left'}
+            <button onClick={moveText} className="btn btn-quiet px-4 py-2.5 text-sm">
+              <ArrowLeftRight className="size-4" aria-hidden="true" /> Move text {nextPlace}
             </button>
           )}
           <button onClick={copyTitle} className="btn btn-quiet px-4 py-2.5 text-sm">

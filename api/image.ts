@@ -4,9 +4,9 @@ const MODEL = process.env.CLOUDFLARE_IMAGE_MODEL || '@cf/black-forest-labs/flux-
 
 const LOOKS: Record<string, string> = {
   photo:
-    'Professional YouTube thumbnail photograph: real person or object, natural skin texture, true-to-life proportions, sharp focus, bright studio-quality key light, crisp rim light around the subject, saturated colour, high contrast.',
+    'Professional YouTube thumbnail photograph: real person or object, natural skin texture, true-to-life proportions, sharp focus, light that suits the scene, clear separation between subject and background, rich colour, strong contrast.',
   illustration:
-    'Bold modern cartoon for a YouTube thumbnail: thick clean black outlines, flat bright colours with simple shading, big expressive eyes and an exaggerated, instantly readable expression, clean vector finish.',
+    'Bold modern cartoon for a YouTube thumbnail: thick clean black outlines, flat bright colours with simple shading, instantly readable shapes and expressions, clean vector finish.',
   animation:
     'Polished illustration in the same drawing style, characters and colours as image 1, with clean shapes, bold lighting and strong contrast. Do not turn it into a photograph.',
   game: 'Cinematic in-game render in the same art style, characters and world as image 1, with dramatic lighting and strong contrast. No interface or HUD.',
@@ -25,6 +25,17 @@ export const POST = jsonRoute('image', 30, async ({ scene, look, layout, side, f
   const panel = layout === 'versus';
   const textSide = side === 'right' ? 'right' : 'left';
   const subjectSide = textSide === 'right' ? 'left' : 'right';
+  const composition =
+    {
+      versus:
+        'Composition: one subject centred and close up in a portrait frame, face or key object in the upper half.',
+      banner:
+        'Composition: wide 16:9 frame, the subject large and centred in the upper two thirds. The bottom quarter is simple and low in detail.',
+      poster:
+        'Composition: wide 16:9 frame, the subject large and centred in the lower two thirds, its top edge below the upper third. The upper third is a simple, uncluttered part of the same setting.',
+      moment: `Composition: wide cinematic 16:9 shot that fills the frame, strong depth and dramatic light, the action slightly to the ${subjectSide}. The lower ${textSide} corner is calm and low in detail.`,
+    }[layout as string] ??
+    `Composition: wide 16:9 frame, the subject large and close up on the ${subjectSide} half, readable at a tiny size. The ${textSide} half is a simple, uncluttered part of the same setting, with no person, face or object in it.`;
   const references: string[] = [];
   if (frame) references.push(frame);
   if (referenceImage) references.push(referenceImage);
@@ -36,9 +47,7 @@ export const POST = jsonRoute('image', 30, async ({ scene, look, layout, side, f
     [
       scene.trim(),
       Object.hasOwn(LOOKS, look) ? LOOKS[look] : LOOKS.photo,
-      panel
-        ? 'Composition: one subject centred and close up, from the chest up, head in the upper half, filling the portrait frame. Simple, vivid background.'
-        : `Composition: the subject is large and close up on the ${subjectSide} half of a wide 16:9 frame, readable at a tiny size. The ${textSide} half is the same bright, vivid background, simple and uncluttered, with no person, face or object in it.`,
+      composition,
       frame ? 'Image 1 is a frame from the video: keep the same subject, clothing, setting and key objects.' : '',
       referenceImage
         ? `Image ${frame ? 2 : 1} shows the main person or object: make them the subject, with the same face, hair and features.`
