@@ -1,43 +1,35 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-import { Download } from 'lucide-react';
+import React, { useState } from 'react';
+import { Check, Copy, Download } from 'lucide-react';
 import { ThumbnailResult } from '../types';
 
-interface ImageCardProps {
-  result: ThumbnailResult;
-  index: number;
-}
+export const ImageCard: React.FC<{ result: ThumbnailResult; index: number }> = ({ result, index }) => {
+  const [copied, setCopied] = useState(false);
 
-export const ImageCard: React.FC<ImageCardProps> = ({ result, index }) => {
+  const copyTitle = async () => {
+    try {
+      await navigator.clipboard.writeText(result.title);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard access was refused; the title can still be selected by hand.
+    }
+  };
+
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.1 }}
-      className="group bg-[#0A0A0A] border border-neutral-800 rounded-xl overflow-hidden hover:border-neutral-600 transition-colors flex flex-col"
-    >
-      <div className="relative aspect-video overflow-hidden">
-        <img 
-          src={result.imageUrl} 
-          alt={result.title} 
-          className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-500"
-        />
+    <article className="card rise overflow-hidden" style={{ animationDelay: `${index * 0.08}s` }}>
+      <img src={result.imageUrl} alt={`Thumbnail for “${result.title}”`} width={1280} height={720} className="aspect-video w-full" />
+      <div className="flex flex-wrap items-center justify-between gap-4 p-5">
+        <h3 className="min-w-0 flex-1 basis-64 text-lg font-bold leading-snug">{result.title}</h3>
+        <div className="flex gap-2">
+          <button onClick={copyTitle} className="btn btn-quiet px-4 py-2.5 text-sm">
+            {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
+            {copied ? 'Copied' : 'Copy title'}
+          </button>
+          <a href={result.imageUrl} download={`thumbnail-${result.id}.jpg`} className="btn btn-primary px-4 py-2.5 text-sm">
+            <Download className="size-4" aria-hidden="true" /> Download
+          </a>
+        </div>
       </div>
-
-      <div className="p-5 flex flex-col flex-grow">
-        <h3 className="text-white font-bold text-lg leading-tight mb-4 flex-grow">
-          {result.title}
-        </h3>
-        
-        <a 
-          href={result.imageUrl} 
-          download={`thumbnail-${result.id}.jpg`}
-          className="w-full mt-auto bg-neutral-900 hover:bg-[#FF0000] text-white py-3 rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2 group-download"
-        >
-          <Download className="w-4 h-4" />
-          DOWNLOAD JPEG
-        </a>
-      </div>
-    </motion.div>
+    </article>
   );
 };

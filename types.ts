@@ -13,8 +13,3 @@ export interface ThumbnailConcept {
   /** What the image model should paint. */
   scene: string;
 }
-
-export enum AppState {
-  LANDING = 'LANDING',
-  STUDIO = 'STUDIO',
-}

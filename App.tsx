@@ -1,22 +1,29 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import { LandingPage } from './components/LandingPage';
-import { Studio } from './components/Studio';
-import { AppState } from './types';
-import { AnimatePresence } from 'framer-motion';
 
+const Studio = lazy(() => import('./components/Studio').then((m) => ({ default: m.Studio })));
+
+const isStudio = () => window.location.hash === '#studio';
+
+/** The studio lives at #studio, so the browser's back button and shared links work. */
 const App: React.FC = () => {
-  const [view, setView] = useState<AppState>(AppState.LANDING);
+  const [studio, setStudio] = useState(isStudio);
 
+  useEffect(() => {
+    const onHashChange = () => setStudio(isStudio());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (studio) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [studio]);
+
+  if (!studio) return <LandingPage />;
   return (
-    <div className="w-full min-h-screen bg-black text-white">
-      <AnimatePresence mode="wait">
-        {view === AppState.LANDING ? (
-          <LandingPage key="landing" onEnter={() => setView(AppState.STUDIO)} />
-        ) : (
-          <Studio key="studio" onBack={() => setView(AppState.LANDING)} />
-        )}
-      </AnimatePresence>
-    </div>
+    <Suspense fallback={<div className="min-h-screen" />}>
+      <Studio />
+    </Suspense>
   );
 };
 

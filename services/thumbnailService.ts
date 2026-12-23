@@ -147,7 +147,7 @@ async function composeThumbnail(imageBase64: string, headline: string): Promise<
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
   const lines = splitHeadline(headline);
-  const font = (px: number) => `800 ${px}px Inter, Arial, sans-serif`;
+  const font = (px: number) => `900 ${px}px 'Archivo Variable', Arial, sans-serif`;
   await document.fonts.load(font(100)).catch(() => undefined);
   const fits = (px: number) => {
     ctx.font = font(px);
@@ -174,8 +174,14 @@ async function composeThumbnail(imageBase64: string, headline: string): Promise<
 export async function generateThumbnails(input: {
   videoFrames: string[];
   referenceImage?: string;
+  onStatus: (status: string) => void;
 }): Promise<{ thumbnails: ThumbnailResult[]; warning?: string }> {
+  input.onStatus('Finding the hook');
   const { concepts } = await post<{ concepts: ThumbnailConcept[] }>('/api/analyze', { frames: input.videoFrames });
+
+  let done = 0;
+  const showProgress = () => input.onStatus(`Making thumbnails, ${done} of ${concepts.length} done`);
+  showProgress();
 
   const settled = await Promise.allSettled(
     concepts.map(async (concept, i): Promise<ThumbnailResult> => {
@@ -184,11 +190,10 @@ export async function generateThumbnails(input: {
         frame: input.videoFrames[i % input.videoFrames.length],
         referenceImage: input.referenceImage,
       });
-      return {
-        id: `${Date.now()}-${i + 1}`,
-        imageUrl: await composeThumbnail(image, concept.headline),
-        title: concept.title,
-      };
+      const imageUrl = await composeThumbnail(image, concept.headline);
+      done += 1;
+      showProgress();
+      return { id: `${Date.now()}-${i + 1}`, imageUrl, title: concept.title };
     }),
   );
 

@@ -1,241 +1,204 @@
-import React, { useState, useRef } from 'react';
-import { motion } from 'framer-motion';
-import { Upload, Image as ImageIcon, Zap, AlertCircle, ArrowLeft, CheckCircle, Loader2 } from 'lucide-react';
-import { imageFileToBase64, extractVideoFrames, generateThumbnails } from '../services/thumbnailService';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AlertCircle, ArrowLeft, Film, Loader2, Upload, UserRound, X, Zap } from 'lucide-react';
+import { extractVideoFrames, generateThumbnails, imageFileToBase64 } from '../services/thumbnailService';
 import { ThumbnailResult } from '../types';
 import { ImageCard } from './ImageCard';
+import { Logo } from './Logo';
 
-interface StudioProps {
-  onBack: () => void;
+interface FilePickerProps {
+  label: string;
+  hint: string;
+  accept: string;
+  kind: 'video' | 'image';
+  icon: React.ReactNode;
+  file: File | null;
+  disabled: boolean;
+  onPick: (file: File | null) => void;
+  onError: (message: string) => void;
 }
 
-export const Studio: React.FC<StudioProps> = ({ onBack }) => {
-  const [videoFile, setVideoFile] = useState<File | null>(null);
-  const [refImage, setRefImage] = useState<File | null>(null);
-  const [isProcessing, setIsProcessing] = useState(false);
+const FilePicker: React.FC<FilePickerProps> = ({ label, hint, accept, kind, icon, file, disabled, onPick, onError }) => {
+  const [dragging, setDragging] = useState(false);
+  const preview = useMemo(() => (file && kind === 'image' ? URL.createObjectURL(file) : null), [file, kind]);
+  useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview]);
+
+  const pick = (picked?: File) => {
+    if (!picked || disabled) return;
+    // Some systems report no type for valid files, so only reject a type that is clearly wrong.
+    if (picked.type && !picked.type.startsWith(`${kind}/`)) {
+      onError(`That file is not ${kind === 'video' ? 'a video' : 'an image'}.`);
+      return;
+    }
+    onPick(picked);
+  };
+
+  return (
+    <div className="relative">
+      <label
+        className={`drop flex items-center gap-4 rounded-2xl border-2 border-dashed p-5 pr-14 transition-colors ${
+          disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:border-white'
+        } ${dragging ? 'border-hook bg-neutral-900' : file ? 'border-solid border-neutral-600 bg-neutral-900' : 'border-neutral-700'}`}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          pick(e.dataTransfer.files[0]);
+        }}
+      >
+        <input
+          type="file"
+          accept={accept}
+          disabled={disabled}
+          className="sr-only"
+          onChange={(e) => {
+            pick(e.target.files?.[0]);
+            e.target.value = ''; // Lets the same file be picked again after removing it.
+          }}
+        />
+        <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-neutral-800">
+          {preview ? <img src={preview} alt="" className="size-full object-cover" /> : icon}
+        </span>
+        <span className="min-w-0">
+          <span className="block font-semibold">{label}</span>
+          <span className="block truncate text-sm text-neutral-400">{file ? file.name : hint}</span>
+        </span>
+      </label>
+      {file && !disabled && (
+        <button
+          onClick={() => onPick(null)}
+          aria-label={`Remove ${file.name}`}
+          className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-2 text-neutral-400 hover:bg-neutral-800 hover:text-white"
+        >
+          <X className="size-5" />
+        </button>
+      )}
+    </div>
+  );
+};
+
+export const Studio: React.FC = () => {
+  const [video, setVideo] = useState<File | null>(null);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
   const [results, setResults] = useState<ThumbnailResult[]>([]);
   const [error, setError] = useState<string | null>(null);
-  
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const refImageInputRef = useRef<HTMLInputElement>(null);
+  const busy = status !== null;
 
-  const handleVideoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setVideoFile(e.target.files[0]);
-    }
-  };
-
-  const handleVideoDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const file = e.dataTransfer.files[0];
-    if (!file) return;
-    if (!file.type.startsWith('video/')) {
-      setError("That file is not a video.");
+  const generate = async () => {
+    if (!video) {
+      setError('Add a video first.');
       return;
     }
     setError(null);
-    setVideoFile(file);
-  };
-
-  const handleRefImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setRefImage(e.target.files[0]);
-    }
-  };
-
-  const runGeneration = async () => {
-    // Validation
-    if (!videoFile) {
-      setError("Please upload a video file.");
-      return;
-    }
-
-    setIsProcessing(true);
     setResults([]);
-    setError(null);
-
+    setStatus('Reading your video');
     try {
-      const videoFrames = await extractVideoFrames(videoFile, 3);
-      const referenceImage = refImage ? await imageFileToBase64(refImage) : undefined;
-      const { thumbnails, warning } = await generateThumbnails({ videoFrames, referenceImage });
-
+      const videoFrames = await extractVideoFrames(video, 3);
+      const referenceImage = photo ? await imageFileToBase64(photo) : undefined;
+      const { thumbnails, warning } = await generateThumbnails({ videoFrames, referenceImage, onStatus: setStatus });
       setResults(thumbnails);
       if (warning) setError(warning);
     } catch (err) {
       console.error(err);
-      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
     } finally {
-      setIsProcessing(false);
+      setStatus(null);
     }
   };
 
   return (
-    <motion.div 
-      initial={{ opacity: 0 }} 
-      animate={{ opacity: 1 }} 
-      className="min-h-screen bg-black flex flex-col md:flex-row relative"
-    >
-      <button 
-        onClick={onBack}
-        className="absolute top-4 left-4 z-50 p-2 bg-black/50 backdrop-blur rounded-full text-white hover:bg-neutral-800 transition-colors border border-neutral-800"
-      >
-        <ArrowLeft className="w-5 h-5" />
-      </button>
-
-      {/* LEFT COLUMN: INPUTS */}
-      {/* Increased top padding (pt-16 md:pt-20) to clear the back button */}
-      <div className="w-full md:w-1/3 lg:w-1/4 bg-[#0A0A0A] border-r border-neutral-800 p-6 pt-20 md:pt-24 flex flex-col gap-8 h-auto md:h-screen md:overflow-y-auto md:sticky md:top-0 z-20">
-        <div>
-          <h2 className="text-xl font-bold text-white mb-1">STUDIO CONFIG</h2>
-          <p className="text-xs text-neutral-500">Input parameters for the engine</p>
+    <>
+      <header className="sticky top-0 z-50 border-b border-line bg-black">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 md:px-8">
+          <Logo />
+          <a href="#" className="flex items-center gap-2 text-sm font-medium text-neutral-400 hover:text-white">
+            <ArrowLeft className="size-4" aria-hidden="true" /> Back to home
+          </a>
         </div>
+      </header>
 
-        {/* Input 1: Video File */}
-        <div className="space-y-2">
-          <label className="text-xs font-semibold text-neutral-400 uppercase tracking-wider">Source Video</label>
-          <div 
-            onClick={() => fileInputRef.current?.click()}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={handleVideoDrop}
-            className={`border-2 border-dashed rounded-xl p-6 flex flex-col items-center justify-center cursor-pointer transition-all
-              ${videoFile 
-                ? 'border-green-500 bg-green-900/10' 
-                : 'border-neutral-800 hover:border-neutral-600 hover:bg-neutral-900'
-              }
-            `}
-          >
-            <input 
-              type="file" 
-              ref={fileInputRef} 
-              onChange={handleVideoFileChange} 
-              accept="video/mp4,video/quicktime,video/webm" 
-              className="hidden" 
+      <main className="mx-auto grid max-w-6xl items-start gap-10 px-5 py-10 md:px-8 lg:grid-cols-[22rem_1fr]">
+        <div className="lg:sticky lg:top-26">
+          <h1 className="display text-5xl">Drop it. Hook them.</h1>
+          <p className="mt-4 text-neutral-400">Add your video and get three thumbnails with titles.</p>
+          <div className="mt-8 space-y-3">
+            <FilePicker
+              label="Your video"
+              hint="Drop it here or browse"
+              accept="video/mp4,video/quicktime,video/webm"
+              kind="video"
+              icon={video ? <Film className="size-6 text-hook" /> : <Upload className="size-6" />}
+              file={video}
+              disabled={busy}
+              onPick={(file) => {
+                setVideo(file);
+                setError(null);
+              }}
+              onError={setError}
             />
-            {videoFile ? (
-               <CheckCircle className="w-8 h-8 mb-2 text-green-500" />
-            ) : (
-               <Upload className="w-8 h-8 mb-2 text-neutral-500" />
-            )}
-            
-            <span className={`text-sm font-medium text-center max-w-full truncate px-2 ${videoFile ? 'text-green-500' : 'text-neutral-300'}`}>
-              {videoFile ? videoFile.name : "Drag & Drop Video"}
-            </span>
-          </div>
-          {videoFile && <p className="text-[10px] text-green-500 text-center">✓ Video Loaded & Ready</p>}
-        </div>
-
-        <div className="w-full h-px bg-neutral-800" />
-
-        {/* Input 3: Reference Image */}
-        <div className="space-y-2">
-          <div className="flex justify-between items-center">
-             <label className="text-xs font-semibold text-neutral-400 uppercase tracking-wider">Face/Ref (Optional)</label>
-          </div>
-          
-          <div 
-            onClick={() => refImageInputRef.current?.click()}
-            className={`border border-neutral-800 rounded-xl p-4 flex items-center gap-4 cursor-pointer hover:bg-neutral-900 transition-colors ${refImage ? 'border-green-900 bg-green-900/10' : ''}`}
-          >
-             <input 
-              type="file" 
-              ref={refImageInputRef} 
-              onChange={handleRefImageChange} 
-              accept="image/*" 
-              className="hidden" 
+            <FilePicker
+              label="Your face (optional)"
+              hint="A clear, well-lit photo"
+              accept="image/*"
+              kind="image"
+              icon={<UserRound className="size-6" />}
+              file={photo}
+              disabled={busy}
+              onPick={(file) => {
+                setPhoto(file);
+                setError(null);
+              }}
+              onError={setError}
             />
-            <div className="w-10 h-10 bg-neutral-800 rounded-full flex items-center justify-center flex-shrink-0">
-              <ImageIcon className="w-5 h-5 text-neutral-400" />
-            </div>
-            <div className="flex flex-col min-w-0">
-              <span className="text-sm font-medium text-neutral-300 truncate">
-                {refImage ? refImage.name : "Upload Image"}
-              </span>
-            </div>
           </div>
-        </div>
 
-        <div className="mt-auto pt-6 md:sticky md:bottom-6">
           {error && (
-            <div className="mb-4 p-3 bg-red-900/20 border border-red-900/50 rounded-lg flex items-center gap-2 text-red-200 text-xs">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
-              {error}
-            </div>
+            <p role="alert" className="mt-4 flex gap-3 rounded-xl border border-red-800 bg-red-950 p-4 text-sm text-red-100">
+              <AlertCircle className="size-5 shrink-0" aria-hidden="true" /> {error}
+            </p>
           )}
-          
-          <button
-            onClick={runGeneration}
-            disabled={isProcessing}
-            className={`w-full py-4 rounded-xl font-bold text-white uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(255,0,0,0.3)] transition-all
-              ${isProcessing
-                ? 'bg-neutral-800 cursor-not-allowed text-neutral-500' 
-                : 'bg-[#FF0000] hover:bg-red-600 hover:shadow-[0_0_40px_rgba(255,0,0,0.5)] transform hover:-translate-y-1'
-              }
-            `}
-          >
-            {isProcessing ? (
-              "PROCESSING..."
+
+          <button onClick={generate} disabled={busy} className="btn btn-primary mt-5 w-full text-lg disabled:bg-neutral-800 disabled:text-neutral-400">
+            {busy ? (
+              <>
+                <Loader2 className="size-5 animate-spin" aria-hidden="true" /> Working on it
+              </>
             ) : (
               <>
-                <Zap className="w-5 h-5 fill-white" />
-                GENERATE THUMBNAILS
+                <Zap className="size-5 fill-current" aria-hidden="true" /> {results.length ? 'Make three more' : 'Make my thumbnails'}
               </>
             )}
           </button>
         </div>
-      </div>
 
-      {/* RIGHT COLUMN: OUTPUT */}
-      <div className="w-full md:w-2/3 lg:w-3/4 p-6 md:p-12 h-auto md:h-screen md:overflow-y-auto relative bg-black">
-        {/* State 0: Empty */}
-        {!isProcessing && results.length === 0 && (
-           <div className="h-64 md:h-full flex flex-col items-center justify-center text-neutral-800 text-center">
-             <div className="w-24 h-24 rounded-full border-4 border-neutral-900 flex items-center justify-center mb-6">
-                <Upload className="w-10 h-10 text-neutral-900" />
-             </div>
-             <p className="text-lg font-medium text-neutral-700">Ready to Generate</p>
-             <p className="text-sm text-neutral-800 max-w-xs mt-2">Upload a video to enable deep frame analysis.</p>
-           </div>
-        )}
-
-        {/* State 1: Processing (Simple Loader) */}
-        {isProcessing && (
-          <div className="h-96 md:h-full flex flex-col items-center justify-center">
-            <motion.div 
-              animate={{ rotate: 360 }}
-              transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-              className="mb-8"
-            >
-              <Loader2 className="w-12 h-12 text-[#FF0000]" />
-            </motion.div>
-            <h3 className="text-2xl font-bold text-white mb-2">Generating Thumbnail</h3>
-            <p className="text-neutral-500 text-center max-w-sm">
-              Your Thumbnail is generating. This might take few minutes.
-            </p>
-          </div>
-        )}
-
-        {/* State 2: Results */}
-        {!isProcessing && results.length > 0 && (
-          <div className="max-w-6xl mx-auto pb-12">
-            <motion.div 
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="mb-8 flex items-end justify-between border-b border-neutral-900 pb-6"
-            >
-              <div>
-                <h2 className="text-3xl font-black text-white mb-2">OUTPUT</h2>
-                <p className="text-neutral-500">Analysis Complete</p>
-              </div>
-            </motion.div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {results.map((result, idx) => (
-                <ImageCard key={result.id} result={result} index={idx} />
+        <section aria-label="Results">
+          <p role="status" className={busy ? 'mb-5 text-lg font-semibold' : 'sr-only'}>
+            {status ? `${status}…` : ''}
+          </p>
+          {results.length > 0 ? (
+            <div className="space-y-5">
+              {results.map((result, i) => (
+                <ImageCard key={result.id} result={result} index={i} />
               ))}
             </div>
-          </div>
-        )}
-      </div>
-    </motion.div>
+          ) : (
+            <div className="card flex aspect-video flex-col items-center justify-center p-6 text-center">
+              {busy ? (
+                <Loader2 className="size-10 animate-spin text-brand" aria-hidden="true" />
+              ) : (
+                <>
+                  <p className="display text-3xl md:text-5xl">Your next hook lands here.</p>
+                  <p className="mt-4 text-neutral-400">Three thumbnails, three titles, one video.</p>
+                </>
+              )}
+            </div>
+          )}
+        </section>
+      </main>
+    </>
   );
 };

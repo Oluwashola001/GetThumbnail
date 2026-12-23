@@ -1,0 +1,86 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/archivo/wdth.css';
+
+@theme {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --color-brand: #ff0000;
+  --color-hook: #ffe600;
+  --color-panel: #0d0d0d;
+  --color-line: #262626;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    background: #000;
+    color-scheme: dark;
+  }
+  body {
+    color: #fff;
+    -webkit-font-smoothing: antialiased;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible,
+  .drop:has(input:focus-visible) {
+    outline: 3px solid var(--color-hook);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .display {
+    font-family: 'Archivo Variable', 'Arial Black', sans-serif;
+    font-weight: 900;
+    font-stretch: 88%;
+    letter-spacing: -0.025em;
+    word-spacing: 0.08em;
+    line-height: 0.95;
+    text-wrap: balance;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-6 py-4 font-bold transition-colors;
+  }
+  .btn-primary {
+    @apply bg-brand text-white hover:bg-white hover:text-black;
+  }
+  .btn-quiet {
+    @apply border border-line text-white hover:border-white;
+  }
+  .card {
+    @apply rounded-2xl border border-line bg-panel;
+  }
+}
+
+/* Only transform and opacity are animated, so the browser never repaints the page. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.rise {
+  animation: rise 0.45s ease-out backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Outlined lettering, matching the headline the studio prints on real thumbnails. */
+.hook-text {
+  -webkit-text-stroke: 0.16em #000;
+  paint-order: stroke fill;
+}

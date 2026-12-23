@@ -1,6 +1,7 @@
 import path from 'path';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 
 /** Serves the Vercel functions in /api during `npm run dev`. Vercel runs them itself in production. */
 function localApi(): Plugin {
@@ -43,7 +44,7 @@ export default defineConfig(({ mode }) => {
       port: 3000,
       host: '0.0.0.0',
     },
-    plugins: [react(), localApi()],
+    plugins: [react(), tailwindcss(), localApi()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

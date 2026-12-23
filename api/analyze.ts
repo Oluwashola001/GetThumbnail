@@ -6,7 +6,7 @@ const PROMPT = `These are frames from one video, in order. Work out what the vid
 
 Return only JSON: {"concepts":[{"title":"","headline":"","scene":""}]} with exactly 3 concepts.
 - title: a catchy, honest YouTube title under 60 characters.
-- headline: 2 to 4 words to print on the thumbnail, specific to this video. Never generic words such as WOW, OMG or INSANE.
+- headline: 2 to 4 words to print on the thumbnail, specific to this video, that open a question or raise the stakes. Use plain, punchy words and do not repeat the title. Never generic words such as WOW, OMG or INSANE.
 - scene: 1 or 2 sentences describing the picture: main subject, action, background and mood. If a person is the subject, give them a strong facial expression that differs between concepts. Do not invent people for a video that has none. Do not mention any text or lettering.`;
 
 const text = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
